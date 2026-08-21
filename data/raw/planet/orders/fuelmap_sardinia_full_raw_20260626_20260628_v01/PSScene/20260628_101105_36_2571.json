@@ -1,0 +1,401 @@
+{
+  "type": "Feature",
+  "stac_version": "1.0.0",
+  "id": "20260628_101105_36_2571",
+  "properties": {
+    "updated": "2026-07-02T15:08:36Z",
+    "created": "2026-06-28T16:34:28Z",
+    "gsd": 3.9,
+    "constellation": "planetscope",
+    "platform": "2571",
+    "instruments": [
+      "PSB.SD"
+    ],
+    "eo:cloud_cover": 12,
+    "view:off_nadir": 5,
+    "view:azimuth": 101.5,
+    "view:sun_azimuth": 132.4,
+    "view:sun_elevation": 67.3,
+    "pl:data_version": "20260630T195501Z",
+    "pl:ground_control": true,
+    "pl:item_type": "PSScene",
+    "pl:pixel_resolution": 3,
+    "pl:publishing_stage": "finalized",
+    "pl:quality_category": "standard",
+    "pl:strip_id": "8873626",
+    "published": "2026-06-28T16:34:28Z",
+    "datetime": "2026-06-28T10:11:05.365321Z"
+  },
+  "geometry": {
+    "coordinates": [
+      [
+        [
+          9.295495458611612,
+          40.30075877598456
+        ],
+        [
+          9.24519694794746,
+          40.11772203904122
+        ],
+        [
+          9.643699738771343,
+          40.05236306476666
+        ],
+        [
+          9.69492831202856,
+          40.23399896507179
+        ],
+        [
+          9.295495458611612,
+          40.30075877598456
+        ]
+      ]
+    ],
+    "type": "Polygon"
+  },
+  "links": [
+    {
+      "rel": "root",
+      "href": "../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "collection",
+      "href": "./PSScene_collection.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "parent",
+      "href": "./PSScene_collection.json",
+      "type": "application/json"
+    }
+  ],
+  "assets": {
+    "20260628_101105_36_2571_metadata_json": {
+      "href": "./20260628_101105_36_2571_metadata.json",
+      "type": "application/json",
+      "roles": [
+        "metadata"
+      ]
+    },
+    "20260628_101105_36_2571_3B_AnalyticMS_8b_metadata_xml": {
+      "href": "./20260628_101105_36_2571_3B_AnalyticMS_8b_metadata.xml",
+      "type": "text/xml",
+      "pl:asset_type": "ortho_analytic_8b_xml",
+      "pl:bundle_type": "analytic_8b_sr_udm2",
+      "roles": [
+        "metadata"
+      ]
+    },
+    "20260628_101105_36_2571_3B_AnalyticMS_SR_8b_tif": {
+      "href": "./20260628_101105_36_2571_3B_AnalyticMS_SR_8b.tif",
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "pl:asset_type": "ortho_analytic_8b_sr",
+      "pl:bundle_type": "analytic_8b_sr_udm2",
+      "raster:bands": [
+        {
+          "nodata": 0.0,
+          "data_type": "uint16",
+          "spatial_resolution": 3.0,
+          "statistics": {
+            "minimum": 17.0,
+            "maximum": 9196.0
+          },
+          "scale": 0.0001
+        },
+        {
+          "nodata": 0.0,
+          "data_type": "uint16",
+          "spatial_resolution": 3.0,
+          "statistics": {
+            "minimum": 35.0,
+            "maximum": 9079.0
+          },
+          "scale": 0.0001
+        },
+        {
+          "nodata": 0.0,
+          "data_type": "uint16",
+          "spatial_resolution": 3.0,
+          "statistics": {
+            "minimum": 53.0,
+            "maximum": 9836.0
+          },
+          "scale": 0.0001
+        },
+        {
+          "nodata": 0.0,
+          "data_type": "uint16",
+          "spatial_resolution": 3.0,
+          "statistics": {
+            "minimum": 9.0,
+            "maximum": 9509.0
+          },
+          "scale": 0.0001
+        },
+        {
+          "nodata": 0.0,
+          "data_type": "uint16",
+          "spatial_resolution": 3.0,
+          "statistics": {
+            "minimum": 25.0,
+            "maximum": 10644.0
+          },
+          "scale": 0.0001
+        },
+        {
+          "nodata": 0.0,
+          "data_type": "uint16",
+          "spatial_resolution": 3.0,
+          "statistics": {
+            "minimum": 12.0,
+            "maximum": 19265.0
+          },
+          "scale": 0.0001
+        },
+        {
+          "nodata": 0.0,
+          "data_type": "uint16",
+          "spatial_resolution": 3.0,
+          "statistics": {
+            "minimum": 1.0,
+            "maximum": 11474.0
+          },
+          "scale": 0.0001
+        },
+        {
+          "nodata": 0.0,
+          "data_type": "uint16",
+          "spatial_resolution": 3.0,
+          "statistics": {
+            "minimum": 2.0,
+            "maximum": 11559.0
+          },
+          "scale": 0.0001
+        }
+      ],
+      "eo:bands": [
+        {
+          "name": "Coastal Blue",
+          "common_name": "coastal",
+          "center_wavelength": 0.442,
+          "full_width_half_max": 0.021
+        },
+        {
+          "name": "Blue",
+          "common_name": "blue",
+          "center_wavelength": 0.49,
+          "full_width_half_max": 0.05
+        },
+        {
+          "name": "Green I",
+          "center_wavelength": 0.531,
+          "full_width_half_max": 0.036
+        },
+        {
+          "name": "Green",
+          "common_name": "green",
+          "center_wavelength": 0.565,
+          "full_width_half_max": 0.036
+        },
+        {
+          "name": "Yellow",
+          "common_name": "yellow",
+          "center_wavelength": 0.61,
+          "full_width_half_max": 0.02
+        },
+        {
+          "name": "Red",
+          "common_name": "red",
+          "center_wavelength": 0.665,
+          "full_width_half_max": 0.03
+        },
+        {
+          "name": "Red Edge",
+          "common_name": "rededge",
+          "center_wavelength": 0.705,
+          "full_width_half_max": 0.016
+        },
+        {
+          "name": "Near-Infrared",
+          "common_name": "nir",
+          "center_wavelength": 0.865,
+          "full_width_half_max": 0.04
+        }
+      ],
+      "proj:epsg": 32632,
+      "proj:bbox": [
+        520893.0,
+        4433766.0,
+        559119.0,
+        4461183.0
+      ],
+      "proj:shape": [
+        9139,
+        12742
+      ],
+      "proj:transform": [
+        3.0,
+        0.0,
+        520893.0,
+        0.0,
+        -3.0,
+        4461183.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "roles": [
+        "data",
+        "reflectance"
+      ]
+    },
+    "20260628_101105_36_2571_3B_udm2_tif": {
+      "href": "./20260628_101105_36_2571_3B_udm2.tif",
+      "type": "image/tiff",
+      "pl:asset_type": "ortho_udm2",
+      "pl:bundle_type": "analytic_8b_sr_udm2",
+      "raster:bands": [
+        {
+          "data_type": "uint8",
+          "spatial_resolution": 3.0,
+          "statistics": {
+            "minimum": 0.0,
+            "maximum": 1.0
+          }
+        },
+        {
+          "data_type": "uint8",
+          "spatial_resolution": 3.0,
+          "statistics": {
+            "minimum": 0.0,
+            "maximum": 0.0
+          }
+        },
+        {
+          "data_type": "uint8",
+          "spatial_resolution": 3.0,
+          "statistics": {
+            "minimum": 0.0,
+            "maximum": 1.0
+          }
+        },
+        {
+          "data_type": "uint8",
+          "spatial_resolution": 3.0,
+          "statistics": {
+            "minimum": 0.0,
+            "maximum": 1.0
+          }
+        },
+        {
+          "data_type": "uint8",
+          "spatial_resolution": 3.0,
+          "statistics": {
+            "minimum": 0.0,
+            "maximum": 0.0
+          }
+        },
+        {
+          "data_type": "uint8",
+          "spatial_resolution": 3.0,
+          "statistics": {
+            "minimum": 0.0,
+            "maximum": 1.0
+          }
+        },
+        {
+          "data_type": "uint8",
+          "spatial_resolution": 3.0,
+          "statistics": {
+            "minimum": 0.0,
+            "maximum": 100.0
+          }
+        },
+        {
+          "data_type": "uint8",
+          "spatial_resolution": 3.0,
+          "statistics": {
+            "minimum": 0.0,
+            "maximum": 142.0
+          }
+        }
+      ],
+      "eo:bands": [
+        {
+          "name": "B1",
+          "description": "Clear map (0: not clear, 1: clear)"
+        },
+        {
+          "name": "B2",
+          "description": "Snow map (0: no snow or ice, 1: snow or ice)"
+        },
+        {
+          "name": "B3",
+          "description": "Shadow map (0: no shadow, 1: shadow)"
+        },
+        {
+          "name": "B4",
+          "description": "Light haze map (0: no light haze, 1: light haze)"
+        },
+        {
+          "name": "B5",
+          "description": "Heavy haze map (0: no heavy haze, 1: heavy haze)"
+        },
+        {
+          "name": "B6",
+          "description": "Cloud map (0: no cloud, 1: cloud)"
+        },
+        {
+          "name": "B7",
+          "description": "Confidence map (percentage value: per-pixel algorithmic confidence in classification)"
+        },
+        {
+          "name": "B8",
+          "description": "Unusable pixels"
+        }
+      ],
+      "proj:epsg": 32632,
+      "proj:bbox": [
+        520893.0,
+        4433766.0,
+        559119.0,
+        4461183.0
+      ],
+      "proj:shape": [
+        9139,
+        12742
+      ],
+      "proj:transform": [
+        3.0,
+        0.0,
+        520893.0,
+        0.0,
+        -3.0,
+        4461183.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "roles": [
+        "data",
+        "snow-ice",
+        "cloud",
+        "cloud-shadow"
+      ]
+    }
+  },
+  "bbox": [
+    9.24519694794746,
+    40.05236306476666,
+    9.69492831202856,
+    40.30075877598456
+  ],
+  "stac_extensions": [
+    "https://stac-extensions.github.io/eo/v1.0.0/schema.json",
+    "https://stac-extensions.github.io/view/v1.0.0/schema.json",
+    "https://stac-extensions.github.io/raster/v1.1.0/schema.json",
+    "https://stac-extensions.github.io/projection/v1.1.0/schema.json"
+  ],
+  "collection": "b961f147-fc8b-4ccc-8520-e5ee08b5e83f: PSScene"
+}

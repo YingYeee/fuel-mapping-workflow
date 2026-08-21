@@ -1,0 +1,34 @@
+{
+  "input_composite": "data/intermediate/planet/04_temporal_composite/2026-06-26_2026-06-29_median_temporal_composite.tif",
+  "processing_window": {
+    "col_off": 0,
+    "row_off": 0,
+    "width": 16156,
+    "height": 14991
+  },
+  "source_scale_factor": 0.0001,
+  "nir_quantization_method": "global percentile clip followed by linear equal-width quantization",
+  "nir_lower_percentile": 2.0,
+  "nir_upper_percentile": 98.0,
+  "nir_lower_stored_value": 2272.0,
+  "nir_upper_stored_value": 3908.0,
+  "nir_lower_reflectance": 0.2272,
+  "nir_upper_reflectance": 0.39080000000000004,
+  "nir_valid_pixel_count": 76204025,
+  "min_observations": 2,
+  "observation_count_rule": "minimum count across all eight source bands",
+  "gray_levels": 16,
+  "glcm_window": 11,
+  "glcm_distance": 1,
+  "glcm_directions_degrees": [
+    0,
+    45,
+    90,
+    135
+  ],
+  "glcm_symmetric": true,
+  "glcm_direction_aggregation": "arithmetic mean",
+  "scgd_window": 5,
+  "scgd_logarithm": "natural",
+  "valid_window_rule": "all pixels in the texture window must be valid"
+}

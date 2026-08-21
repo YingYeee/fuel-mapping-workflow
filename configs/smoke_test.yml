@@ -1,0 +1,11 @@
+project:
+  name: fuel_mapping_smoke_test
+  crs: EPSG:32632
+  pixel_size_m: 3
+
+processing_config: configs/smoke_preprocessing.yml
+
+paths:
+  output_root: tests/output/smoke_workflow
+  raw_planet_orders: tests/data/smoke/planet/orders
+  raw_dem: tests/data/smoke/dem/smoke_dem.tif

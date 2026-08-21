@@ -1,0 +1,23 @@
+name: fuel_mapping_env
+channels:
+  - conda-forge
+dependencies:
+  - python=3.10
+  - pip
+  - numpy
+  - numba
+  - pandas
+  - geopandas
+  - rasterio
+  - gdal
+  - shapely
+  - pyproj
+  - fiona
+  - scipy
+  - scikit-image
+  - scikit-learn
+  - matplotlib-base
+  - pyyaml
+  - tqdm
+  - ipykernel
+  - jupyterlab

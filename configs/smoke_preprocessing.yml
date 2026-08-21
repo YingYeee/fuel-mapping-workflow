@@ -1,0 +1,11 @@
+# The scientific defaults match configs/preprocessing.yml.  The fallback is
+# acceptable here because the smoke dataset contains only small image crops.
+feature_extraction:
+  min_observations: 1
+  tile_size: 512
+  gray_levels: 16
+  nir_lower_percentile: 2.0
+  nir_upper_percentile: 98.0
+  glcm_window: 11
+  scgd_window: 5
+  allow_slow_fallback: true

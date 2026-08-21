@@ -1,0 +1,75 @@
+# OS / IDE
+.DS_Store
+**/.DS_Store
+._*
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+
+# Large geospatial data
+data/raw/
+data/intermediate/
+data/processed/*
+
+*.tif
+*.tiff
+*.vrt
+*.aux.xml
+*.ovr
+*.msk
+*.gpkg-wal
+*.gpkg-shm
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+
+# The small derived smoke-test rasters are intentional submission fixtures.
+!tests/data/
+!tests/data/smoke/
+!tests/data/smoke/**
+tests/output/
+
+# Keep only selected lightweight catalogues and pilot records.
+# Intermediate-stage catalogues and append-only run logs stay local.
+data/catalogues/*
+!data/catalogues/
+!data/catalogues/catalogue_scenes.csv
+!data/catalogues/validation_report.csv
+!data/catalogues/feature_catalogue.csv
+!data/catalogues/feature_processing_summary.csv
+!data/catalogues/catalogue_metadata.json
+!data/catalogues/feature_quantization_parameters.json
+!data/catalogues/feature_experiments/
+!data/catalogues/feature_experiments/nuoro_oliena_w07_g16_summary.csv
+!data/catalogues/feature_experiments/nuoro_oliena_w11_g16_summary.csv
+!data/catalogues/feature_experiments/nuoro_oliena_w15_g16_summary.csv
+!data/catalogues/feature_experiments/nuoro_oliena_w07_g16_quantization.json
+!data/catalogues/feature_experiments/nuoro_oliena_w11_g16_quantization.json
+!data/catalogues/feature_experiments/nuoro_oliena_w15_g16_quantization.json
+!data/catalogues/.gitkeep
+!data/raw/
+!data/raw/vector/
+!data/raw/vector/boundaries/
+!data/raw/vector/boundaries/.gitkeep
+!data/processed/
+!data/processed/.gitkeep
+
+# References: keep citation notes, not large PDFs
+references/*
+!references/README.md
+!references/references.bib
+
+# Local temporary project files
+~$*

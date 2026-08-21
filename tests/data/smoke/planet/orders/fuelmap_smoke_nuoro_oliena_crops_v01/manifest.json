@@ -1,0 +1,165 @@
+{
+  "name": "fuelmap_smoke_nuoro_oliena_crops_v01",
+  "files": [
+    {
+      "path": "PSScene/20260626_104438_70_253a.json",
+      "media_type": "application/json",
+      "size": 9675,
+      "annotations": {
+        "planet/item_id": "20260626_104438_70_253a",
+        "planet/item_type": "PSScene"
+      }
+    },
+    {
+      "path": "PSScene/20260626_104438_70_253a_metadata.json",
+      "media_type": "application/json",
+      "size": 1485,
+      "annotations": {
+        "planet/item_id": "20260626_104438_70_253a",
+        "planet/item_type": "PSScene"
+      }
+    },
+    {
+      "path": "PSScene/20260626_104438_70_253a_smoke_clip_3B_AnalyticMS_SR_8b.tif",
+      "media_type": "image/tiff",
+      "size": 1212506,
+      "annotations": {
+        "planet/item_id": "20260626_104438_70_253a",
+        "planet/item_type": "PSScene",
+        "planet/asset_type": "ortho_analytic_8b_sr",
+        "planet/bundle_type": "analytic_8b_sr_udm2"
+      }
+    },
+    {
+      "path": "PSScene/20260626_104438_70_253a_smoke_clip_3B_udm2.tif",
+      "media_type": "image/tiff",
+      "size": 11836,
+      "annotations": {
+        "planet/item_id": "20260626_104438_70_253a",
+        "planet/item_type": "PSScene",
+        "planet/asset_type": "ortho_udm2",
+        "planet/bundle_type": "analytic_8b_sr_udm2"
+      }
+    },
+    {
+      "path": "PSScene/20260628_101103_02_2571.json",
+      "media_type": "application/json",
+      "size": 9666,
+      "annotations": {
+        "planet/item_id": "20260628_101103_02_2571",
+        "planet/item_type": "PSScene"
+      }
+    },
+    {
+      "path": "PSScene/20260628_101103_02_2571_metadata.json",
+      "media_type": "application/json",
+      "size": 1488,
+      "annotations": {
+        "planet/item_id": "20260628_101103_02_2571",
+        "planet/item_type": "PSScene"
+      }
+    },
+    {
+      "path": "PSScene/20260628_101103_02_2571_smoke_clip_3B_AnalyticMS_SR_8b.tif",
+      "media_type": "image/tiff",
+      "size": 809414,
+      "annotations": {
+        "planet/item_id": "20260628_101103_02_2571",
+        "planet/item_type": "PSScene",
+        "planet/asset_type": "ortho_analytic_8b_sr",
+        "planet/bundle_type": "analytic_8b_sr_udm2"
+      }
+    },
+    {
+      "path": "PSScene/20260628_101103_02_2571_smoke_clip_3B_udm2.tif",
+      "media_type": "image/tiff",
+      "size": 9732,
+      "annotations": {
+        "planet/item_id": "20260628_101103_02_2571",
+        "planet/item_type": "PSScene",
+        "planet/asset_type": "ortho_udm2",
+        "planet/bundle_type": "analytic_8b_sr_udm2"
+      }
+    },
+    {
+      "path": "PSScene/20260628_101105_36_2571.json",
+      "media_type": "application/json",
+      "size": 9667,
+      "annotations": {
+        "planet/item_id": "20260628_101105_36_2571",
+        "planet/item_type": "PSScene"
+      }
+    },
+    {
+      "path": "PSScene/20260628_101105_36_2571_metadata.json",
+      "media_type": "application/json",
+      "size": 1488,
+      "annotations": {
+        "planet/item_id": "20260628_101105_36_2571",
+        "planet/item_type": "PSScene"
+      }
+    },
+    {
+      "path": "PSScene/20260628_101105_36_2571_smoke_clip_3B_AnalyticMS_SR_8b.tif",
+      "media_type": "image/tiff",
+      "size": 810254,
+      "annotations": {
+        "planet/item_id": "20260628_101105_36_2571",
+        "planet/item_type": "PSScene",
+        "planet/asset_type": "ortho_analytic_8b_sr",
+        "planet/bundle_type": "analytic_8b_sr_udm2"
+      }
+    },
+    {
+      "path": "PSScene/20260628_101105_36_2571_smoke_clip_3B_udm2.tif",
+      "media_type": "image/tiff",
+      "size": 6968,
+      "annotations": {
+        "planet/item_id": "20260628_101105_36_2571",
+        "planet/item_type": "PSScene",
+        "planet/asset_type": "ortho_udm2",
+        "planet/bundle_type": "analytic_8b_sr_udm2"
+      }
+    },
+    {
+      "path": "PSScene/20260629_101056_36_255c.json",
+      "media_type": "application/json",
+      "size": 9674,
+      "annotations": {
+        "planet/item_id": "20260629_101056_36_255c",
+        "planet/item_type": "PSScene"
+      }
+    },
+    {
+      "path": "PSScene/20260629_101056_36_255c_metadata.json",
+      "media_type": "application/json",
+      "size": 1489,
+      "annotations": {
+        "planet/item_id": "20260629_101056_36_255c",
+        "planet/item_type": "PSScene"
+      }
+    },
+    {
+      "path": "PSScene/20260629_101056_36_255c_smoke_clip_3B_AnalyticMS_SR_8b.tif",
+      "media_type": "image/tiff",
+      "size": 1204462,
+      "annotations": {
+        "planet/item_id": "20260629_101056_36_255c",
+        "planet/item_type": "PSScene",
+        "planet/asset_type": "ortho_analytic_8b_sr",
+        "planet/bundle_type": "analytic_8b_sr_udm2"
+      }
+    },
+    {
+      "path": "PSScene/20260629_101056_36_255c_smoke_clip_3B_udm2.tif",
+      "media_type": "image/tiff",
+      "size": 9716,
+      "annotations": {
+        "planet/item_id": "20260629_101056_36_255c",
+        "planet/item_type": "PSScene",
+        "planet/asset_type": "ortho_udm2",
+        "planet/bundle_type": "analytic_8b_sr_udm2"
+      }
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "type": "Catalog",
+  "id": "fffab391-aaf7-4f4f-bf35-e1edc0e78e45",
+  "stac_version": "1.0.0",
+  "description": "fuelmap_sardinia_full_psscene_8bsr_udm2_raw_20260629_v01",
+  "links": [
+    {
+      "rel": "root",
+      "href": "./catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "child",
+      "href": "./PSScene/PSScene_collection.json",
+      "type": "application/json"
+    }
+  ]
+}

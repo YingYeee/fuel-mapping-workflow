@@ -1,0 +1,16 @@
+{
+  "generated_at": "2026-08-20T13:17:21.268637+00:00",
+  "source_root": "data/raw/planet",
+  "orders_root": "data/raw/planet/orders",
+  "catalogue_path": "data/catalogues/catalogue_scenes.csv",
+  "scene_count": 4,
+  "data_scope": "planet",
+  "duplicate_rule": [
+    "scene_id",
+    "data_scope",
+    "is_clipped",
+    "product_bundle"
+  ],
+  "duplicate_candidate_count": 0,
+  "duplicate_candidates": []
+}
