@@ -1,36 +1,40 @@
-# Feature-extraction values are passed to the corresponding script by the
-# unified runner. Earlier sections document the fixed scientific settings used
-# by the existing preprocessing scripts.
-radiometric:
-  output_nodata: 0
-  sr_scale_factor: 0.0001
-
-topographic:
-  method: scsc
-  min_cos_i: 0.1736481777
-  slope_threshold_deg: 10
-  max_correction_factor: 3.0
-
-same_date_mosaicking:
-  output_nodata: 0
-  overview_levels: [8]
-
-temporal_composition:
-  method: median
-  input_nodata: 0
-  output_nodata: 0
-  overview_levels: [8]
-  block_size: 512
-
+# Only feature_extraction below contains runtime-selectable parameters.
+# fixed_settings records implementation constants; changed values are rejected.
+fixed_settings:
+  radiometric:
+    output_nodata: 0
+    sr_scale_factor: 0.0001
+  topographic:
+    method: scsc
+    min_cos_i: 0.1736481777
+    slope_threshold_deg: 10
+    max_correction_factor: 3.0
+  same_date_mosaicking:
+    output_nodata: 0
+    overview_levels:
+    - 8
+  temporal_composition:
+    method: median
+    input_nodata: 0
+    output_nodata: 0
+    overview_levels:
+    - 8
+    block_size: 512
+  feature_extraction:
+    output_nodata: -9999.0
+    glcm_distance: 1
+    glcm_directions_deg:
+    - 0
+    - 45
+    - 90
+    - 135
+    overview_levels:
+    - 8
 feature_extraction:
-  output_nodata: -9999.0
-  min_observations: 1
+  min_observations: 2
   tile_size: 1024
   gray_levels: 16
   nir_lower_percentile: 2.0
   nir_upper_percentile: 98.0
   glcm_window: 11
-  glcm_distance: 1
-  glcm_directions_deg: [0, 45, 90, 135]
   scgd_window: 5
-  overview_levels: [8]

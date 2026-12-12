@@ -45,7 +45,7 @@ def output_path_for_scene(scene_id: str, output_dir: Path) -> Path:
     """Return the standard masked reflectance output path for one scene."""
     return output_dir / f"{scene_id}_boa_reflectance_masked.tif"
 
-
+# Use the UDM2 quality flags to identify clear, usable pixels.
 def make_clear_mask(udm2: np.ndarray) -> np.ndarray:
     """Create a strict clear-pixel mask from Planet UDM2 bands."""
     clear = udm2[0] == 1
@@ -58,7 +58,7 @@ def make_clear_mask(udm2: np.ndarray) -> np.ndarray:
 
     return clear & ~snow & ~shadow & ~light_haze & ~heavy_haze & ~cloud & ~unusable
 
-
+# Check that each pixel has valid reflectance in all eight bands.
 def sr_valid_mask(sr_raw: np.ndarray, nodata: float | int | None) -> np.ndarray:
     """Create a mask for pixels that are valid in every SR band."""
     if nodata is None:
@@ -117,6 +117,7 @@ def process_scene(row: dict, output_dir: Path, overwrite: bool) -> dict:
         sr_raw = sr.read()
         udm2_data = udm2.read()
 
+        # Set invalid pixels to 0 (NoData) and save the masked reflectance image.
         print_step(scene_id, "applying UDM2 mask")
         clear_mask = make_clear_mask(udm2_data)
         valid_mask = clear_mask & sr_valid_mask(sr_raw, sr.nodata)

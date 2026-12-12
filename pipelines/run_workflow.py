@@ -6,6 +6,7 @@ import argparse
 import csv
 import json
 import logging
+import math
 import shlex
 import subprocess
 import sys
@@ -43,6 +44,53 @@ def read_yaml(path: Path) -> dict:
         return yaml.safe_load(stream) or {}
 
 
+
+# Fixed method settings are declarations, not runtime algorithm switches.
+FIXED_SETTINGS = {
+    "radiometric": {"output_nodata": 0, "sr_scale_factor": 0.0001},
+    "topographic": {"method": "scsc", "min_cos_i": 0.1736481777,
+                    "slope_threshold_deg": 10, "max_correction_factor": 3.0},
+    "same_date_mosaicking": {"output_nodata": 0, "overview_levels": [8]},
+    "temporal_composition": {"method": "median", "input_nodata": 0,
+                             "output_nodata": 0, "overview_levels": [8], "block_size": 512},
+    "feature_extraction": {"output_nodata": -9999.0, "glcm_distance": 1,
+                           "glcm_directions_deg": [0, 45, 90, 135], "overview_levels": [8]},
+}
+FEATURE_PARAMETERS = {
+    "min_observations", "tile_size", "gray_levels", "nir_lower_percentile", "nir_upper_percentile",
+    "glcm_window", "scgd_window", "allow_slow_fallback",
+    "land_mask_layer", "land_mask_buffer_m", "land_mask_simplify_m",
+}
+
+
+def validate_processing_config(config: dict) -> None:
+    if not isinstance(config, dict):
+        raise ValueError("Processing configuration must be a mapping.")
+    unknown = set(config) - {"fixed_settings", "feature_extraction"}
+    if unknown:
+        raise ValueError(f"Unknown processing sections {sorted(unknown)}. "
+                         "Fixed declarations belong under fixed_settings; see configs/preprocessing.yml.")
+    fixed = config.get("fixed_settings", {})
+    if not isinstance(fixed, dict):
+        raise ValueError("fixed_settings must be a mapping of fixed implementation settings.")
+    for group, values in fixed.items():
+        if group not in FIXED_SETTINGS or not isinstance(values, dict):
+            raise ValueError(f"Unknown or invalid fixed_settings group: {group}")
+        for key, value in values.items():
+            if key not in FIXED_SETTINGS[group] or value != FIXED_SETTINGS[group][key]:
+                raise ValueError(f"fixed_settings.{group}.{key} is not a runtime option. "
+                                 "Restore the documented value; changing this method requires code changes.")
+    feature = config.get("feature_extraction", {})
+    if not isinstance(feature, dict) or set(feature) - FEATURE_PARAMETERS:
+        raise ValueError("Unknown feature_extraction option; only documented runtime parameters are accepted.")
+    for key in ("land_mask_buffer_m", "land_mask_simplify_m"):
+        value = feature.get(key, 0.0)
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
+            raise ValueError(f"feature_extraction.{key} must be finite and >= 0 metres.")
+    if "land_mask_layer" in feature and (not isinstance(feature["land_mask_layer"], str) or not feature["land_mask_layer"].strip()):
+        raise ValueError("land_mask_layer must be a nonempty layer name.")
+
+
 def load_configs(config_path: Path) -> tuple[dict, dict, Path | None]:
     """Load project paths and the optional processing-parameter file."""
     project_config = read_yaml(config_path)
@@ -53,6 +101,12 @@ def load_configs(config_path: Path) -> tuple[dict, dict, Path | None]:
         candidate = config_path.parent / "preprocessing.yml"
         processing_path = candidate if candidate.exists() else None
     processing_config = read_yaml(processing_path) if processing_path else {}
+    validate_processing_config(processing_config)
+    feature = processing_config.get("feature_extraction", {})
+    if not project_config.get("paths", {}).get("land_mask") and (
+        "land_mask_layer" in feature or feature.get("land_mask_buffer_m", 0) or feature.get("land_mask_simplify_m", 0)
+    ):
+        raise ValueError("Land mask settings require paths.land_mask in the project configuration.")
     return project_config, processing_config, processing_path
 
 
@@ -129,6 +183,8 @@ def workflow_paths(config: dict) -> dict[str, Path]:
         ),
         "workflow_summary": configured_path("workflow_summary", catalogue_dir / "workflow_summary.csv"),
     }
+    if configured.get("land_mask"):
+        paths["land_mask"] = resolve_path(configured["land_mask"])
     paths["slope"] = terrain_dir / "copernicus_glo30_sardinia_slope_deg_utm32632.tif"
     paths["aspect"] = terrain_dir / "copernicus_glo30_sardinia_aspect_deg_utm32632.tif"
     return paths
@@ -294,9 +350,14 @@ def step_commands(
             "--upper-percentile",
             str(feature.get("nir_upper_percentile", 98.0)),
             "--min-observations",
-            str(feature.get("min_observations", 1)),
+            str(feature.get("min_observations", 2)),
             *overwrite,
         ]
+        if "land_mask" in paths:
+            command.extend(["--land-mask", str(paths["land_mask"])])
+        for key in ("land_mask_layer", "land_mask_buffer_m", "land_mask_simplify_m"):
+            if key in feature:
+                command.extend(["--" + key.replace("_", "-"), str(feature[key])])
         if feature.get("allow_slow_fallback", False):
             command.append("--allow-slow-fallback")
         return [command]

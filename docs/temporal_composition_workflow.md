@@ -92,8 +92,16 @@ summary-only mode.
 
 ## Reuse and Verification
 
-If both expected outputs exist and `--overwrite` is absent, the stage reuses
-them, recalculates the count quality metric, and records `skipped_exists`.
+Reuse requires both readable output rasters and a matching `<composite_id>_complete.json`
+record of inputs, parameters and output file statistics. Incomplete, modified,
+or legacy products without this record are rejected with an instruction to
+use `--overwrite` or a new output directory. `--summary-only` applies the same
+checks. A successful reuse recalculates the count quality metric.
+
+New rasters are written and closed in a temporary directory before publication.
+The completion record is written last; interruption between file replacements
+therefore cannot be mistaken for a complete output set. See
+`docs/output_recovery_and_portability.md` for the scope and limitations.
 
 The smoke dataset contains three acquisition dates. The acceptance test checks
 that the stage uses three daily mosaics and produces observation-count values

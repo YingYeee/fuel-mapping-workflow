@@ -10,9 +10,10 @@ smoke acceptance test for the full seven-stage workflow.
 | `test_feature_extraction.py` | SCGD paths and worked example, GLCM cases, quantization, normalized difference, observation thresholds, six derived bands, and the 14-band VRT mask. |
 | `test_feature_sensitivity.py` | Sensitivity-analysis CLI outputs from two synthetic 15 x 15 rasters. |
 | `test_workflow_runner.py` | Stage order, inclusive `--from-step`/`--to-step`, invalid reverse ranges, and configuration-derived output paths. |
-| `run_workflow_smoke.py` | Full workflow on four small scene crops, including reuse, overwrite, failure logging, catalogues, observation count, and final feature stack. |
+| `test_product_recovery.py` | Incomplete products, parameter/input changes, interrupted writes, moved VRTs and unsupported configuration. |
+| `run_workflow_smoke.py` | Full workflow on four small scene crops, including reuse, overwrite, failure logging, catalogues, observation count, the configurable test threshold of 2, and final feature stack. |
 
-The three `test_*.py` files currently contain 14 fast tests. The smoke test is
+The four `test_*.py` files currently contain 19 fast tests. The smoke test is
 separate because it invokes raster processing and external GDAL commands.
 
 ## Environment
@@ -41,7 +42,7 @@ python -m unittest discover -s tests -p 'test_*.py'
 Expected result:
 
 ```text
-Ran 14 tests
+Ran 19 tests
 OK
 ```
 
@@ -76,6 +77,7 @@ The acceptance test checks:
 - an overwrite run regenerates products;
 - a missing-DEM case stops topographic correction and records a failed
   workflow-summary row;
+- single-date pixels are excluded from features at the test threshold of 2, while some valid pixels remain;
 - catalogues, three daily mosaics, observation-count values 1/2/3, six derived
   feature bands, and the 14-band VRT are present.
 
@@ -99,3 +101,11 @@ The tests check implementation behavior, file handoff, and workflow execution
 on representative small data. They do not demonstrate fuel-class accuracy,
 full-island runtime, transferability of texture defaults, or complete
 scientific validation of topographic correction.
+# Land-mask regression coverage
+
+`test_land_mask.py` adds synthetic-coast checks for sea-independent land
+quantization, manual limits, tile halos, shared VRT validity, all-land legacy
+equivalence, projection and metric erosion, empty/invalid inputs, content-hash
+invalidation, failure preservation and relative VRT references. Run with the
+normal unittest discovery command. `configs/smoke_land_mask.yml` exercises the
+seven-stage runner on the existing small inputs with the ISTAT land polygon.

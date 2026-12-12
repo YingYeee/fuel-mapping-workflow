@@ -1,7 +1,8 @@
 # The scientific defaults match configs/preprocessing.yml.  The fallback is
 # acceptable here because the smoke dataset contains only small image crops.
 feature_extraction:
-  min_observations: 1
+  # Configurable test value; not a universal or optimized threshold.
+  min_observations: 2
   tile_size: 512
   gray_levels: 16
   nir_lower_percentile: 2.0

@@ -1,0 +1,10 @@
+project:
+  name: smoke_land_mask
+  crs: EPSG:32632
+  pixel_size_m: 3
+processing_config: configs/nine_scenes_land_preprocessing.yml
+paths:
+  output_root: tests/output/smoke_land_mask
+  raw_planet_orders: tests/data/smoke/planet/orders
+  raw_dem: tests/data/smoke/dem/smoke_dem.tif
+  land_mask: data/raw/vector/boundaries/sardinia_admin_istat_2026.gpkg

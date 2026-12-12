@@ -69,7 +69,8 @@ def sample_min_max(sample: np.ndarray) -> tuple[float, float]:
     """Calculate min and max values, ignoring NaN values."""
     return float(np.nanmin(sample)), float(np.nanmax(sample))
 
-
+# Check that the catalogue row contains a non-empty scene ID, SR path, UDM2 path,
+# metadata path, and usable flag.
 def validate_catalogue_fields(row: dict, errors: list[str]) -> bool:
     """Check fields required from the catalogue row."""
     for field in CATALOGUE_REQUIRED_FIELDS:
@@ -77,7 +78,8 @@ def validate_catalogue_fields(row: dict, errors: list[str]) -> bool:
             errors.append(f"catalogue missing field: {field}")
     return not errors
 
-
+# Check that the scene metadata file exists and contains the required acquisition,
+# quality, and sun-angle fields.
 def validate_metadata(row: dict, errors: list[str]) -> None:
     """Check that Planet metadata exists and contains required fields."""
     metadata_path = resolve_project_path(row["metadata_path"]).resolve()
@@ -91,7 +93,8 @@ def validate_metadata(row: dict, errors: list[str]) -> None:
         if field not in props:
             errors.append(f"metadata missing field: {field}")
 
-
+# Open the SR and UDM2 rasters and check their band counts, grid alignment, UDM2
+# data type, SR NoData setting, and sampled pixel values.
 def validate_rasters(row: dict, errors: list[str], warnings: list[str]) -> None:
     """Check that SR and UDM2 rasters are readable and spatially aligned."""
     sr_path = resolve_project_path(row["sr_path"]).resolve()
@@ -110,6 +113,8 @@ def validate_rasters(row: dict, errors: list[str], warnings: list[str]) -> None:
         if udm2.count != EXPECTED_UDM2_BANDS:
             errors.append(f"UDM2 band count is {udm2.count}, expected {EXPECTED_UDM2_BANDS}")
 
+        # Check that SR and UDM2 share the same CRS, shape, and transform so pixels
+        # at the same row and column refer to the same ground location.
         if sr.crs != udm2.crs:
             errors.append("SR and UDM2 CRS differ")
         if (sr.width, sr.height) != (udm2.width, udm2.height):

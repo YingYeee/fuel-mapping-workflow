@@ -3,6 +3,9 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
+import copy
+import tempfile
 import sys
 from pathlib import Path
 from time import perf_counter
@@ -20,6 +23,8 @@ from fuel_mapping.utils.catalogue import append_csv, read_csv, write_csv
 from fuel_mapping.utils.paths import PROJECT_ROOT, display_path, resolve_project_path
 from fuel_mapping.utils.raster import build_overviews
 from fuel_mapping.utils.runtime import utc_run_id
+from fuel_mapping.utils.products import check_readable, publish, request_record, reusable
+from fuel_mapping.utils.land_mask import LandMask, mask_options, validate_mask_options
 
 try:
     from numba import njit, prange
@@ -200,7 +205,7 @@ def expanded_window(core: Window, halo: int) -> Window:
         int(core.height) + 2 * halo,
     )
 
-
+# Keep a pixel for feature extraction only if its lowest valid-date count across the eight bands meets min_observations.
 def read_relevant_data(
     composite: rasterio.io.DatasetReader,
     count: rasterio.io.DatasetReader,
@@ -225,7 +230,8 @@ def relevant_valid_mask(
     rededge: np.ndarray,
     nir: np.ndarray,
     observations: np.ndarray,
-    min_observations: int = 1,
+    min_observations: int = 2,
+    land_valid: np.ndarray | None = None,
 ) -> np.ndarray:
     """Require valid source bands and the configured temporal-observation threshold."""
     return (
@@ -233,6 +239,7 @@ def relevant_valid_mask(
         & (rededge != INPUT_NODATA)
         & (nir != INPUT_NODATA)
         & (observations >= min_observations)
+        & (land_valid if land_valid is not None else True)
     )
 
 
@@ -245,13 +252,15 @@ def exact_histogram_percentiles(
     lower_percentile: float,
     upper_percentile: float,
     min_observations: int,
+    land_mask: LandMask | None = None,
 ) -> tuple[float, float, int]:
     """Calculate exact integer NIR percentiles using a memory-efficient histogram."""
     histogram = np.zeros(np.iinfo(np.uint16).max + 1, dtype=np.uint64)
     valid_count = 0
     for core, _ in iter_core_windows(processing_window, tile_size):
         red, rededge, nir, observations = read_relevant_data(composite, count, core, indexes)
-        valid = relevant_valid_mask(red, rededge, nir, observations, min_observations)
+        valid = relevant_valid_mask(red, rededge, nir, observations, min_observations,
+                                    land_mask.read(core) if land_mask else None)
         values = nir[valid]
         if values.size:
             histogram += np.bincount(values.astype(np.uint16), minlength=histogram.size).astype(np.uint64)
@@ -684,6 +693,7 @@ def set_derived_metadata(
         observation_count_rule=parameters["observation_count_rule"],
         nir_quantization_lower=parameters["nir_lower_stored_value"],
         nir_quantization_upper=parameters["nir_upper_stored_value"],
+        land_mask=json.dumps(parameters.get("land_mask")),
     )
 
 
@@ -765,6 +775,7 @@ def write_feature_stack_vrt(
         ET.SubElement(root, "GeoTransform").text = ", ".join(str(value) for value in derived.transform.to_gdal())
         metadata = ET.SubElement(root, "Metadata")
         ET.SubElement(metadata, "MDI", key="VALID_MASK_RULE").text = "all six derived features valid"
+        ET.SubElement(metadata, "MDI", key="LAND_MASK").text = derived.tags().get("land_mask", "null")
 
         source_paths = [composite_path] * 8 + [derived_path] * len(DERIVED_BAND_NAMES)
         source_bands = list(range(1, 9)) + list(range(1, len(DERIVED_BAND_NAMES) + 1))
@@ -789,7 +800,7 @@ def write_feature_stack_vrt(
             ET.SubElement(band, "Scale").text = "1.0"
             ET.SubElement(band, "Offset").text = "0.0"
             source = ET.SubElement(band, "ComplexSource")
-            ET.SubElement(source, "SourceFilename", relativeToVRT="0").text = str(source_path.resolve())
+            ET.SubElement(source, "SourceFilename", relativeToVRT="1").text = os.path.relpath(source_path.resolve(), vrt_path.parent.resolve())
             ET.SubElement(source, "SourceBand").text = str(source_band)
             if vrt_band <= 8:
                 src_x = int(processing_window.col_off)
@@ -829,7 +840,7 @@ def write_feature_stack_vrt(
             blockYSize=str(block_height),
         )
         source = ET.SubElement(mask_band, "SimpleSource")
-        ET.SubElement(source, "SourceFilename", relativeToVRT="0").text = str(derived_path.resolve())
+        ET.SubElement(source, "SourceFilename", relativeToVRT="1").text = os.path.relpath(derived_path.resolve(), vrt_path.parent.resolve())
         ET.SubElement(source, "SourceBand").text = (
             f"mask,{mask_source_band}"
         )
@@ -894,7 +905,7 @@ def quantization_parameters(
     }
 
 
-def process_features(
+def _write_features(
     composite_path: Path,
     count_path: Path,
     output_dir: Path,
@@ -907,20 +918,10 @@ def process_features(
     vrt_path = output_dir / STACK_FILENAME
     quantization_path = args.quantization_parameters
 
-    if derived_path.exists() and not args.overwrite:
-        return {
-            "status": "skipped_exists",
-            "reason": "output already exists",
-            "output_path": display_path(derived_path),
-            "width": "",
-            "height": "",
-            "index_valid_pixels": "",
-            "glcm_valid_pixels": "",
-            "scgd_valid_pixels": "",
-        }
-
     with rasterio.open(composite_path) as composite, rasterio.open(count_path) as count:
         processing_window = parse_processing_window(args.processing_window, composite.width, composite.height)
+        options = mask_options(args)
+        land_mask = LandMask(composite, options) if options else None
         if args.nir_lower is None:
             print("Calculating shared NIR quantization limits...", flush=True)
             lower, upper, quantization_valid_count = exact_histogram_percentiles(
@@ -932,11 +933,19 @@ def process_features(
                 args.lower_percentile,
                 args.upper_percentile,
                 args.min_observations,
+                land_mask,
             )
         else:
             lower = args.nir_lower / SR_SCALE_FACTOR
             upper = args.nir_upper / SR_SCALE_FACTOR
             quantization_valid_count = 0
+            if land_mask:
+                for core, _ in iter_core_windows(processing_window, args.tile_size):
+                    red, rededge, nir, obs = read_relevant_data(composite, count, core, indexes)
+                    quantization_valid_count += int(np.count_nonzero(relevant_valid_mask(
+                        red, rededge, nir, obs, args.min_observations, land_mask.read(core))))
+                if not quantization_valid_count:
+                    raise ValueError("No valid land pixels satisfy the observation threshold.")
 
         parameters = quantization_parameters(
             lower,
@@ -946,6 +955,8 @@ def process_features(
             processing_window,
             quantization_valid_count,
         )
+        parameters["land_mask"] = land_mask.record if land_mask else None
+        parameters["quantization_source"] = "manual limits" if args.nir_lower is not None else "land percentiles" if land_mask else "unmasked percentiles"
         quantization_path.parent.mkdir(parents=True, exist_ok=True)
         with quantization_path.open("w", encoding="utf-8") as stream:
             json.dump(parameters, stream, indent=2)
@@ -970,7 +981,8 @@ def process_features(
             for tile_index, (source_core, output_core) in enumerate(core_windows, start=1):
                 expanded = expanded_window(source_core, halo)
                 red, rededge, nir, observations = read_relevant_data(composite, count, expanded, indexes)
-                valid = relevant_valid_mask(red, rededge, nir, observations, args.min_observations)
+                valid = relevant_valid_mask(red, rededge, nir, observations, args.min_observations,
+                                            land_mask.read(expanded) if land_mask else None)
                 quantized = quantize_nir(nir, valid, lower, upper, args.gray_levels)
                 integral = valid_integral_image(valid)
 
@@ -1054,8 +1066,60 @@ def process_features(
     }
 
 
+
+def process_features(composite_path: Path, count_path: Path, output_dir: Path,
+                     indexes: dict[str, int], args: argparse.Namespace) -> dict:
+    outputs = [output_dir / DERIVED_FILENAME, output_dir / STACK_FILENAME,
+               args.quantization_parameters, args.output_catalogue]
+    marker = output_dir / "feature_complete.json"
+    keys = ("processing_window", "tile_size", "gray_levels", "glcm_window", "scgd_window",
+            "lower_percentile", "upper_percentile", "min_observations", "nir_lower", "nir_upper",
+            "skip_overviews")
+    validate_mask_options(args)
+    parameters = {key: getattr(args, key) for key in keys}
+    options = mask_options(args)
+    inputs = [composite_path, count_path]
+    if options:
+        parameters["land_mask"] = options
+        inputs.append(Path(options["path"]))
+    request = request_record(inputs, parameters)
+    if reusable(outputs, marker, request, args.overwrite):
+        with rasterio.open(outputs[0]) as src:
+            width, height = src.width, src.height
+        return {"status": "skipped_exists", "reason": "complete outputs match inputs and parameters",
+                "output_path": display_path(outputs[0]), "width": width, "height": height,
+                "index_valid_pixels": "", "glcm_valid_pixels": "", "scgd_valid_pixels": ""}
+    output_dir.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".features-", dir=output_dir) as directory:
+        staging = Path(directory)
+        staged_args = copy.copy(args)
+        staged_args.quantization_parameters = staging / QUANTIZATION_FILENAME
+        staged_args.output_catalogue = staging / CATALOGUE_FILENAME
+        staged_args.overwrite = True
+        result = _write_features(composite_path, count_path, staging, indexes, staged_args)
+        staged = [staging / DERIVED_FILENAME, staging / STACK_FILENAME,
+                  staged_args.quantization_parameters, staged_args.output_catalogue]
+        check_readable(staged)
+        # Rebase all VRT references to the final location before publishing.
+        tree = ET.parse(staged[1])
+        for node in tree.findall(".//SourceFilename"):
+            target = (staging / node.text).resolve() if node.get("relativeToVRT") == "1" else Path(node.text)
+            if target == staged[0].resolve():
+                target = outputs[0].resolve()
+            node.set("relativeToVRT", "1")
+            node.text = os.path.relpath(target, output_dir.resolve())
+        tree.write(staged[1], encoding="UTF-8", xml_declaration=True)
+        write_csv(staged_args.output_catalogue, CATALOGUE_FIELDNAMES,
+                  feature_catalogue_rows(composite_path, outputs[0], outputs[1],
+                                         args.glcm_window, args.scgd_window, args.gray_levels))
+        publish(staged, outputs, marker, request)
+    result["output_path"] = display_path(outputs[0])
+    return result
+
+
 def validate_parameters(args: argparse.Namespace) -> None:
     """Validate parameter combinations before opening large rasters."""
+    validate_mask_options(args)
     for name, value in (("GLCM", args.glcm_window), ("SCGD", args.scgd_window)):
         if value < 3 or value % 2 == 0:
             raise ValueError(f"{name} window must be an odd integer >= 3.")
@@ -1096,6 +1160,10 @@ def parse_args() -> argparse.Namespace:
         metavar=("COL_OFF", "ROW_OFF", "WIDTH", "HEIGHT"),
         help="Process a pixel window for development; default is the complete input raster.",
     )
+    parser.add_argument("--land-mask", type=Path, help="Polygon GPKG/GeoJSON; omitted preserves legacy unmasked behavior.")
+    parser.add_argument("--land-mask-layer", help="Explicit polygon layer, e.g. sardinia_region.")
+    parser.add_argument("--land-mask-buffer-m", type=float, default=0.0, help="Non-negative inward erosion in metres.")
+    parser.add_argument("--land-mask-simplify-m", type=float, default=0.0, help="Topology-preserving simplification in metres, intersected with original land.")
     parser.add_argument("--tile-size", type=int, default=1024)
     parser.add_argument("--gray-levels", type=int, default=16)
     parser.add_argument("--glcm-window", type=int, default=11)
@@ -1105,10 +1173,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--min-observations",
         type=int,
-        default=1,
+        default=2,
         help=(
             "Minimum valid temporal observations required in every source band. "
-            "Default 1 keeps all currently valid composite pixels; use 2 or 3 for stricter QC."
+            "Default 2 is the configurable course-project test value, not an optimized threshold. "
+            "Use 1 to retain single-date pixels or 3 to require three valid dates."
         ),
     )
     parser.add_argument("--nir-lower", type=float, help="Fixed lower NIR reflectance; must be paired with --nir-upper.")

@@ -101,6 +101,8 @@ def set_output_metadata(path: Path, reference_path: Path) -> None:
 def process_date(date: str, rows: list[dict], output_dir: Path, overwrite: bool) -> dict:
     """Build one same-date mosaic with GDAL VRT and GeoTIFF translation."""
     out_path = output_dir / f"{date}_sardinia_topocorrected_mosaic.tif"
+
+    # Reuse the daily mosaic if it already exists and overwriting is disabled.
     if out_path.exists() and not overwrite:
         return {
             "date": date,
@@ -110,13 +112,16 @@ def process_date(date: str, rows: list[dict], output_dir: Path, overwrite: bool)
             "contributing_scene_count": len(rows),
         }
 
+    # Sort the scenes from lowest to highest priority for overlap handling.
     sorted_rows = sort_for_painter_algorithm(rows)
+
+    # Prepare the temporary paths and write the ordered list of source rasters.
     temp_dir = output_dir / TEMP_DIR_NAME
     input_list = temp_dir / f"inputs_{date}.txt"
     vrt_path = temp_dir / f"temp_mosaic_{date}.vrt"
 
     write_input_list(input_list, sorted_rows)
-
+    # Build a virtual mosaic that takes the last valid source value at each pixel and band.
     print(f"    {date}: building VRT from {len(sorted_rows)} scenes", flush=True)
     subprocess.run(
         [
@@ -132,7 +137,7 @@ def process_date(date: str, rows: list[dict], output_dir: Path, overwrite: bool)
         ],
         check=True,
     )
-
+    # Export the virtual mosaic as a compressed, tiled UInt16 GeoTIFF.
     print(f"    {date}: translating VRT to compressed GeoTIFF", flush=True)
     subprocess.run(
         [
@@ -160,13 +165,15 @@ def process_date(date: str, rows: list[dict], output_dir: Path, overwrite: bool)
         ],
         check=True,
     )
-
+    # Set the reflectance scale and copy band descriptions from the highest-priority scene.
     print(f"    {date}: setting scale metadata and band names", flush=True)
     set_output_metadata(out_path, sorted_rows[-1]["output_path"])
 
+    # Build a lower-resolution overview for faster display.
     print(f"    {date}: building overview", flush=True)
     build_overviews(out_path, OVERVIEW_LEVELS)
 
+    # Return the processing result, output path, and number of contributing scenes.
     return {
         "date": date,
         "status": "processed",

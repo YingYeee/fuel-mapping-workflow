@@ -95,7 +95,12 @@ def verify_outputs(output_root: Path) -> None:
     feature_dir = output_root / "processed" / "planet" / "features"
     with rasterio.open(feature_dir / "derived_features.tif") as source:
         assert source.count == 6
-        common_feature_validity = np.all(source.read() != source.nodata, axis=0)
+        assert source.tags()["min_observations"] == "2"
+        feature_data = source.read()
+        index_validity = feature_data[0] != source.nodata
+        assert index_validity.any(), "Threshold 2 should retain some valid feature pixels."
+        assert not index_validity[counts.min(axis=0) < 2].any(), "Single-date pixels must be excluded."
+        common_feature_validity = np.all(feature_data != source.nodata, axis=0)
     with rasterio.open(feature_dir / "feature_stack.vrt") as source:
         assert source.count == 14
         assert np.array_equal(source.dataset_mask() > 0, common_feature_validity)

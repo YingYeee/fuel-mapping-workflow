@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import sys
 import warnings
+import tempfile
 from pathlib import Path
 from time import perf_counter
 
@@ -20,6 +21,7 @@ from fuel_mapping.utils.catalogue import append_csv, read_csv, write_csv
 from fuel_mapping.utils.paths import PROJECT_ROOT, display_path, resolve_project_path
 from fuel_mapping.utils.raster import build_overviews
 from fuel_mapping.utils.runtime import utc_run_id
+from fuel_mapping.utils.products import check_readable, publish, request_record, reusable
 
 DEFAULT_INPUT_CATALOGUE = (
     PROJECT_ROOT
@@ -68,7 +70,8 @@ def sorted_mosaic_rows(catalogue_path: Path) -> list[dict]:
         row["resolved_output_path"] = resolve_project_path(row["output_path"])
     return rows
 
-
+# Verify that the daily mosaics share the same band count, CRS, pixel size, and data types, then build a common 3 m grid covering their combined extent.
+# def validate_sources, def union_grid
 def validate_sources(paths: list[Path]) -> None:
     """Confirm all temporal inputs share band count, CRS, resolution, and band types."""
     if not paths:
@@ -93,7 +96,6 @@ def validate_sources(paths: list[Path]) -> None:
                 raise ValueError(f"{path} has resolution {src.res}; expected {ref_res}.")
             if src.dtypes != ref_dtypes:
                 raise ValueError(f"{path} has dtypes {src.dtypes}; expected {ref_dtypes}.")
-
 
 def union_grid(paths: list[Path]) -> tuple[Affine, int, int]:
     """Build a target grid covering the union of all source bounds."""
@@ -173,7 +175,7 @@ def set_count_metadata(path: Path, reference_path: Path) -> None:
             if description:
                 dst.set_band_description(band_index, f"{description}_observation_count")
 
-
+# Skip zero-valued NoData when computing the temporal median and valid-date count for each pixel and band.
 def median_ignore_zero(data: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Calculate median and valid-observation count along the temporal axis."""
     valid = data != INPUT_NODATA
@@ -211,22 +213,11 @@ def count_raster_quality_metrics(path: Path) -> dict:
     }
 
 
-def process_temporal_composite(rows: list[dict], output_dir: Path, overwrite: bool) -> dict:
+def _write_temporal_composite(rows: list[dict], output_dir: Path, overwrite: bool) -> dict:
     """Build the median temporal composite and observation-count raster."""
     paths = [row["resolved_output_path"] for row in rows]
     validate_sources(paths)
     composite_id, composite_path, count_path = output_paths(rows, output_dir)
-
-    if (composite_path.exists() or count_path.exists()) and not overwrite:
-        metrics = count_raster_quality_metrics(count_path) if count_path.exists() else empty_quality_metrics()
-        return {
-            "composite_id": composite_id,
-            "status": "skipped_exists",
-            "reason": "output already exists",
-            "output_path": display_path(composite_path),
-            "observation_count_path": display_path(count_path),
-            **metrics,
-        }
 
     output_dir.mkdir(parents=True, exist_ok=True)
     transform, width, height = union_grid(paths)
@@ -238,6 +229,8 @@ def process_temporal_composite(rows: list[dict], output_dir: Path, overwrite: bo
     print(f"Writing observation count: {display_path(count_path)}", flush=True)
 
     sources = [rasterio.open(path) for path in paths]
+
+    ## Align the daily mosaics to the common grid using nearest-neighbor resampling and stack matching 512-by-512 windows along the date axis.
     vrts = [
         WarpedVRT(
             src,
@@ -286,6 +279,39 @@ def process_temporal_composite(rows: list[dict], output_dir: Path, overwrite: bo
     }
 
 
+
+def temporal_request(rows: list[dict]) -> dict:
+    return request_record([row["resolved_output_path"] for row in rows], {
+        "method": COMPOSITE_METHOD, "nodata": OUTPUT_NODATA, "scale": SR_SCALE_FACTOR,
+        "block_size": BLOCK_SIZE, "overviews": OVERVIEW_LEVELS,
+        "dates": [row["date"] for row in rows],
+    })
+
+
+def process_temporal_composite(rows: list[dict], output_dir: Path, overwrite: bool) -> dict:
+    paths = [row["resolved_output_path"] for row in rows]
+    validate_sources(paths)
+    composite_id, composite_path, count_path = output_paths(rows, output_dir)
+    outputs = [composite_path, count_path]
+    marker = output_dir / f"{composite_id}_complete.json"
+    request = temporal_request(rows)
+    if reusable(outputs, marker, request, overwrite):
+        return {"composite_id": composite_id, "status": "skipped_exists",
+                "reason": "complete outputs match inputs and parameters",
+                "output_path": display_path(composite_path),
+                "observation_count_path": display_path(count_path),
+                **count_raster_quality_metrics(count_path)}
+    output_dir.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".temporal-", dir=output_dir) as directory:
+        staging = Path(directory)
+        result = _write_temporal_composite(rows, staging, True)
+        _, staged_composite, staged_count = output_paths(rows, staging)
+        check_readable([staged_composite, staged_count])
+        publish([staged_composite, staged_count], outputs, marker, request)
+    result.update(output_path=display_path(composite_path), observation_count_path=display_path(count_path))
+    return result
+
+
 def catalogue_row(rows: list[dict], result: dict) -> dict:
     """Create the output catalogue row for the current temporal composite."""
     return {
@@ -323,15 +349,17 @@ def main() -> None:
 
     composite_id, composite_path, count_path = output_paths(rows, args.output_dir)
     if args.summary_only:
-        status = "skipped_exists" if composite_path.exists() and count_path.exists() else "pending"
-        reason = "output already exists" if status == "skipped_exists" else "summary-only mode"
+        complete = reusable(
+            [composite_path, count_path],
+            args.output_dir / f"{composite_id}_complete.json", temporal_request(rows), False,
+        )
         result = {
             "composite_id": composite_id,
-            "status": status,
-            "reason": reason,
-            "output_path": display_path(composite_path) if composite_path.exists() else "",
-            "observation_count_path": display_path(count_path) if count_path.exists() else "",
-            **(count_raster_quality_metrics(count_path) if count_path.exists() else empty_quality_metrics()),
+            "status": "skipped_exists" if complete else "pending",
+            "reason": "verified complete outputs" if complete else "summary-only mode",
+            "output_path": display_path(composite_path) if complete else "",
+            "observation_count_path": display_path(count_path) if complete else "",
+            **(count_raster_quality_metrics(count_path) if complete else empty_quality_metrics()),
         }
     else:
         result = process_temporal_composite(rows, args.output_dir, args.overwrite)

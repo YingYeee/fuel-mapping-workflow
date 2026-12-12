@@ -87,7 +87,8 @@ def asset_by_type(stac_item: dict, asset_type: str) -> dict:
             return asset
     return {}
 
-
+# Check that both raster files exist and that the scene meets the cloud cover,
+# clear coverage, ground control, and quality requirements.
 def is_usable(props: dict, sr_path: Path, udm2_path: Path) -> str:
     cloud_cover = props.get("cloud_cover")
     clear_percent = props.get("clear_percent")
@@ -102,7 +103,8 @@ def is_usable(props: dict, sr_path: Path, udm2_path: Path) -> str:
 
     return "yes" if all([has_files, good_cloud, good_clear, good_geometry, good_quality]) else "no"
 
-
+# Build one catalogue row by matching an SR image to its UDM2 mask and collecting
+# its file paths and scene metadata.
 def row_from_scene_asset(manifest_path: Path, manifest: dict, sr_file: dict) -> dict:
     order_dir = manifest_path.parent
     order_name = order_dir.name
@@ -171,7 +173,8 @@ def row_from_scene_asset(manifest_path: Path, manifest: dict, sr_file: dict) -> 
         "notes": "",
     }
 
-
+# Read one order manifest and return one catalogue row for each 8-band SR image
+# listed in it.
 def rows_from_order(manifest_path: Path) -> list[dict]:
     manifest = read_json(manifest_path)
     sr_files = manifest_files_by_asset(manifest, "ortho_analytic_8b_sr")

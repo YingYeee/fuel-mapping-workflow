@@ -52,9 +52,12 @@ When `output_root` is set, the runner derives catalogues, intermediate rasters,
 processed features, and `workflow_summary.csv` below that root. This keeps
 smoke-test and regional outputs separate from normal project outputs.
 
-The runner passes feature-extraction values from `configs/preprocessing.yml` to
-the feature CLI. Earlier preprocessing values in that file document fixed
-constants used by the corresponding scripts.
+The runner passes only the runtime options under `feature_extraction` to the
+feature CLI. Fixed implementation constants are separately documented under
+`fixed_settings` (including fixed feature settings such as GLCM distance).
+Changed fixed values and unknown options are rejected before processing, rather
+than silently ignored. Existing older YAML layouts should be migrated to the
+layout in `configs/preprocessing.yml`.
 
 ## Common Options
 
@@ -141,3 +144,13 @@ handoff, output reuse, overwrite, failure logging, the two-scene 2026-06-28
 mosaic, the three-date composite, observation counts, six derived features, and
 the 14-band VRT.
 
+
+## Optional land constraint and nine-scene manual run
+
+See `docs/nine_scene_land_mask_manual.md` and `configs/nine_scenes_land.yml`.
+Set the single-file polygon source in `paths.land_mask` (resolved from the
+workflow root). Feature settings `land_mask_layer`, `land_mask_buffer_m` and
+`land_mask_simplify_m` are forwarded to the feature CLI. Distances are
+non-negative metres; positive buffer means inward erosion. Omitting the source
+preserves legacy unmasked behavior. The dedicated nine-scene configuration
+explicitly enables the ISTAT `sardinia_region` layer with zero buffer/simplification.

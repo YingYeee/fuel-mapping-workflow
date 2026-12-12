@@ -218,7 +218,10 @@ NIR SCGD
 Default texture settings are 16 gray levels, an 11 x 11 GLCM window, and a
 5 x 5 SCGD window. NIR quantization uses shared 2nd-98th percentile limits over
 the selected extent. Texture output requires every pixel in the window to pass
-the reflectance and minimum-observation rule.
+the reflectance and minimum-observation rule. The configurable test default is
+2 valid dates in every source band, matching the current full-extent and pilot
+runs. This tests exclusion of single-date pixels; it is not a fixed scientific
+requirement or an optimized threshold. Values such as 1 or 3 remain selectable.
 
 NIR is fixed as the texture source in the current implementation. It provides
 a vegetation-sensitive baseline while limiting computation, storage, and

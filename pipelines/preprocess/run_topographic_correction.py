@@ -131,6 +131,7 @@ def terrain_illumination_30m(
         sun_zenith = np.deg2rad(90.0 - sun_elevation)
         sun_azimuth_rad = np.deg2rad(sun_azimuth)
 
+        # Compute the cosine of the incidence angle (cos(i)) and the numerator base for SCS+C correction.
         cos_slope = np.cos(slope_rad)
         cos_sun_zenith = np.cos(sun_zenith)
         cos_i_native = (
@@ -221,7 +222,7 @@ def resample_reflectance_to_30m(
     terrain_width: int,
     terrain_height: int,
 ) -> np.ndarray:
-    """Average-downsample a 3 m reflectance band to the 30 m terrain grid."""
+    # Average-downsample a 3 m reflectance band to the 30 m terrain grid.
     destination = np.full((terrain_height, terrain_width), np.nan, dtype="float32")
     reproject(
         source=rasterio.band(src, band_index),
@@ -236,7 +237,7 @@ def resample_reflectance_to_30m(
     )
     return destination * SR_SCALE_FACTOR
 
-
+# Estimate the semi-empirical C factor for one band at 30 m scale.
 def c_factor(reflectance_band_30m: np.ndarray, cos_i_30m: np.ndarray, slope_30m: np.ndarray) -> float:
     """Estimate the semi-empirical C factor for one band at 30 m scale."""
     mask = (

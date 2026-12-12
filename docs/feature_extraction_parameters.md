@@ -18,7 +18,7 @@ unified runner to `pipelines/feature_extraction/run_feature_extraction.py`.
 | GLCM matrix | symmetric | Used for contrast, homogeneity, and entropy. |
 | SCGD window | 5 x 5 pixels | 15 x 15 m support. |
 | Texture validity | full window valid | Prevents cloud holes and coverage edges from becoming texture. |
-| Minimum observations | 1 | Keeps all valid composite coverage by default. |
+| Minimum observations | 2 | Configurable test value matching current runs; excludes single-date pixels. |
 | Tile size | 1024 x 1024 pixels | Memory/I/O setting; halos preserve tile-boundary results. |
 | Derived nodata | -9999.0 | Used for the six Float32 derived bands. |
 
@@ -36,7 +36,7 @@ one parameter at a time.
 The full metrics and limits are in
 `docs/texture_parameter_sensitivity_justification.md`.
 
-These defaults were selected for stable feature behavior in this workflow. They
+The texture defaults were selected for stable feature behavior in this workflow. They
 are not claimed to maximize fuel-classification accuracy because no fuel labels
 were used.
 
@@ -50,8 +50,12 @@ cross-validation.
 
 Some options remain adjustable:
 
-- `--min-observations` can require at least 2 or 3 valid daily observations in
-  every source band, reducing coverage but increasing temporal support.
+- `--min-observations` accepts positive integers. The current test value is 2,
+  so feature extraction excludes pixels with fewer than two valid dates in any
+  source band. Values 1 and 3 allow less or more restrictive tests. Two is not a
+  universal requirement or a classification-optimized value, and was not varied
+  in the texture sensitivity experiments. It does not alter temporal compositing.
+  Use a separate output directory or `--overwrite` when changing the threshold.
 - `--nir-lower` and `--nir-upper` set fixed physical reflectance limits for
   runs that must share the same quantization range.
 - `--tile-size` changes memory and I/O behavior only.

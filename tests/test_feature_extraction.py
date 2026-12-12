@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 import rasterio
@@ -150,18 +151,23 @@ class FeatureAlgorithmTests(unittest.TestCase):
         self.assertAlmostEqual(float(result[0, 0]), 0.6, places=6)
         self.assertEqual(float(result[0, 1]), features.OUTPUT_NODATA)
 
-    def test_minimum_observation_threshold_is_optional(self) -> None:
+    def test_minimum_observation_threshold_defaults_to_two_and_is_configurable(self) -> None:
+        with patch.object(sys, "argv", [str(FEATURE_PIPELINE)]):
+            self.assertEqual(features.parse_args().min_observations, 2)
+        for threshold in (1, 2, 3):
+            with patch.object(sys, "argv", [str(FEATURE_PIPELINE), "--min-observations", str(threshold)]):
+                self.assertEqual(features.parse_args().min_observations, threshold)
         red = np.asarray([[1000, 1000, 1000]], dtype=np.uint16)
         rededge = np.asarray([[1500, 1500, 1500]], dtype=np.uint16)
         nir = np.asarray([[3000, 3000, 3000]], dtype=np.uint16)
         observations = np.asarray([[1, 2, 3]], dtype=np.uint16)
         self.assertEqual(
             features.relevant_valid_mask(red, rededge, nir, observations).tolist(),
-            [[True, True, True]],
+            [[False, True, True]],
         )
         self.assertEqual(
-            features.relevant_valid_mask(red, rededge, nir, observations, min_observations=2).tolist(),
-            [[False, True, True]],
+            features.relevant_valid_mask(red, rededge, nir, observations, min_observations=1).tolist(),
+            [[True, True, True]],
         )
         self.assertEqual(
             features.relevant_valid_mask(red, rededge, nir, observations, min_observations=3).tolist(),

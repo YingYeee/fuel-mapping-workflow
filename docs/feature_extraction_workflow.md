@@ -45,18 +45,7 @@ NIR GLCM homogeneity
 NIR GLCM entropy
 NIR SCGD
 ```
-
 NDRE is included as a red-edge vegetation index, providing complementary information on vegetation condition and chlorophyll-related variability.
-
-GLCM and SCGD are gray-level texture methods and are not specific to NIR. The
-current implementation uses NIR as a vegetation-sensitive baseline while
-limiting processing time, storage, and redundant predictors. This fixed choice
-has not been shown to be optimal for fuel classification.
-
-The texture source band is not runtime-selectable. Future classification work
-should parameterize it and compare NIR, Red Edge, and other candidate bands
-through feature-group ablation with spatial cross-validation.
-
 ## Texture Settings
 
 Default GLCM settings:
@@ -92,32 +81,28 @@ The implemented formula is:
 ```text
 HF = 0.5 * HV + 0.125 * (HR1 + HC1 + HR2 + HC2)
 ```
-
 ## Quantization and Validity
 
-Before feature writing, the script makes an exact histogram pass over valid NIR
-pixels. By default it uses the 2nd and 98th percentiles, clips values to that
-range, and linearly quantizes NIR into 16 levels. The same limits are used for
-every tile and stored in `feature_quantization_parameters.json`.
+NIR texture input is quantized once for the selected extent. Valid NIR pixels
+are clipped to the 2nd-98th percentile range by default, then linearly mapped to
+16 gray levels. The limits are reused for all tiles and written to
+`feature_quantization_parameters.json`.
 
-Fixed physical reflectance limits can be supplied when runs must be
-comparable:
+Fixed reflectance limits can be supplied with:
 
 ```bash
 --nir-lower <reflectance> --nir-upper <reflectance>
 ```
+`--min-observations N` requires every source band to have at least N valid
+daily observations. The default is 2, matching the current full-extent and
+pilot test runs. This configurable test value exercises the exclusion of
+single-date pixels; it is not a universal requirement or an experimentally
+optimized threshold. Use 1 to retain single-date pixels or 3 to require all
+three dates in this dataset. The threshold is applied during feature extraction,
+not temporal compositing. Texture pixels are written only when the full GLCM
+or SCGD window satisfies the rule. When changing the value, use a separate
+output directory or `--overwrite`; existing files are otherwise reused.
 
-Observation-count QC is controlled by:
-
-```bash
---min-observations N
-```
-
-The default is `1`. The script uses the minimum count across all eight source
-bands, so a pixel passes only when every source band has at least `N` valid
-temporal observations. Texture values are written only when every pixel in the
-GLCM or SCGD window passes this rule. This creates a wider nodata margin around
-cloud holes and coverage edges for texture features.
 
 ## Tiling
 
@@ -169,6 +154,32 @@ python pipelines/feature_extraction/run_feature_extraction.py \
   --overwrite
 ```
 
+Formal 4096 x 4096-pixel Nuoro-Oliena pilot:
+
+```bash
+python pipelines/feature_extraction/run_feature_extraction.py \
+  --input-composite data/intermediate/planet/04_temporal_composite/2026-06-26_2026-06-29_median_temporal_composite.tif \
+  --observation-count data/intermediate/planet/04_temporal_composite/2026-06-26_2026-06-29_observation_count.tif \
+  --processing-window 4029 4193 4096 4096 \
+  --output-dir data/processed/planet/features/nuoro_oliena_4096 \
+  --output-catalogue data/catalogues/nuoro_oliena_4096_feature_catalogue.csv \
+  --processing-summary data/catalogues/nuoro_oliena_4096_processing_summary.csv \
+  --quantization-parameters data/catalogues/nuoro_oliena_4096_quantization.json \
+  --tile-size 1024 \
+  --min-observations 2 \
+  --gray-levels 16 \
+  --glcm-window 11 \
+  --scgd-window 5 \
+  --nir-lower 0.2323 \
+  --nir-upper 0.3800
+```
+
+The full-tile source data are linked from the project `README.md`. Run the
+preprocessing stages first because this command requires the temporal composite
+and observation-count rasters. The offsets apply to the documented composite
+grid and should not be reused for a raster with different dimensions or
+alignment.
+
 Explicit inputs:
 
 ```bash
@@ -194,8 +205,9 @@ Derived-feature nodata is `-9999`.
 
 `feature_stack.vrt` is a 14-band Float32 VRT. Its first eight bands are the
 source reflectance bands scaled to physical reflectance, followed by the six
-derived bands. The VRT uses absolute source paths; rerun feature extraction if
-source or output directories move.
+derived bands. The VRT uses relative source paths. Move it together with its
+source composite and derived raster, preserving their relative directory layout;
+the VRT alone does not contain the source pixels.
 
 The VRT dataset mask is valid only where all six derived features are valid.
 This applies the minimum-observation rule to the source reflectance bands and
@@ -234,3 +246,38 @@ fuel-class accuracy.
 
 Parameter evidence is in `docs/feature_extraction_parameters.md` and
 `docs/texture_parameter_sensitivity_justification.md`.
+
+## Complete Output Sets and Portability
+
+Reuse requires the derived GeoTIFF, feature VRT, quantization JSON, feature
+catalogue, and `feature_complete.json`. The completion record must match the
+requested inputs, parameters and current output file statistics. Incomplete,
+changed, or legacy results require `--overwrite` or a new output directory.
+New products are staged before replacement; the completion record is written
+last. Details are in `docs/output_recovery_and_portability.md`.
+
+Feature VRTs use relative source links. Move the composite and derived rasters
+with the VRT while preserving their relative directory layout; the VRT alone
+is not a self-contained dataset. Existing absolute VRTs can be converted with:
+
+```bash
+python scripts/make_feature_vrt_portable.py data/processed/planet/features/feature_stack.vrt
+```
+
+## Land-only quantization and features
+
+Use `--land-mask <polygon.gpkg> --land-mask-layer sardinia_region` to exclude
+non-land before global NIR percentiles and before every index/texture tile.
+`--land-mask-buffer-m` is an optional non-negative inward distance in metres;
+`--land-mask-simplify-m` simplifies with topology preservation and intersects
+with original land before erosion, so simplification cannot add offshore area.
+Both default to zero. Source CRS is required; polygons are projected onto the
+north-up metric composite grid and rasterized with pixel-centre semantics.
+
+The same mask applies with manual NIR bounds. Full-valid texture windows and
+halo handling are unchanged; the VRT common mask excludes non-land. Input
+reflectance/count rasters remain untouched. The processing window limits output
+and quantization statistics, but permits land halo outside that window.
+Source hash, layer, geometry policy, grid and area are saved in quantization
+JSON and raster metadata; source/policy changes invalidate feature reuse.
+See `nine_scene_land_mask_manual.md` for coastal diagnostics and staged commands.
