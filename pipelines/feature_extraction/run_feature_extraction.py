@@ -4,7 +4,6 @@ import argparse
 import json
 import math
 import os
-import copy
 import tempfile
 import sys
 from pathlib import Path
@@ -20,7 +19,7 @@ if str(WORKFLOW_ROOT) not in sys.path:
     sys.path.insert(0, str(WORKFLOW_ROOT))
 
 from fuel_mapping.utils.catalogue import append_csv, read_csv, write_csv
-from fuel_mapping.utils.paths import PROJECT_ROOT, display_path, resolve_project_path
+from fuel_mapping.utils.paths import DEFAULT_OUTPUT_ROOT, display_path, resolve_project_path
 from fuel_mapping.utils.raster import build_overviews
 from fuel_mapping.utils.runtime import utc_run_id
 from fuel_mapping.utils.products import check_readable, publish, request_record, reusable
@@ -42,11 +41,11 @@ except ImportError:  # Small-array fallback for tests; not suitable for full ras
     prange = range  # type: ignore[assignment]
 
 
-DEFAULT_INPUT_CATALOGUE = PROJECT_ROOT / "data" / "catalogues" / "temporal_composite_catalogue.csv"
-DEFAULT_OUTPUT_DIR = PROJECT_ROOT / "data" / "processed" / "planet" / "features"
-DEFAULT_OUTPUT_CATALOGUE = PROJECT_ROOT / "data" / "catalogues" / "feature_catalogue.csv"
-DEFAULT_PROCESSING_SUMMARY = PROJECT_ROOT / "data" / "catalogues" / "feature_processing_summary.csv"
-DEFAULT_QUANTIZATION_PARAMETERS = PROJECT_ROOT / "data" / "catalogues" / "feature_quantization_parameters.json"
+DEFAULT_INPUT_CATALOGUE = DEFAULT_OUTPUT_ROOT / "catalogues" / "temporal_composite_catalogue.csv"
+DEFAULT_OUTPUT_DIR = DEFAULT_OUTPUT_ROOT / "processed" / "planet" / "features"
+DEFAULT_OUTPUT_CATALOGUE = DEFAULT_OUTPUT_ROOT / "catalogues" / "feature_catalogue.csv"
+DEFAULT_PROCESSING_SUMMARY = DEFAULT_OUTPUT_ROOT / "catalogues" / "feature_processing_summary.csv"
+DEFAULT_QUANTIZATION_PARAMETERS = DEFAULT_OUTPUT_ROOT / "catalogues" / "feature_quantization_parameters.json"
 
 INPUT_NODATA = 0
 OUTPUT_NODATA = -9999.0
@@ -127,6 +126,7 @@ def resolve_inputs(args: argparse.Namespace) -> tuple[Path, Path]:
 
 def band_indices(descriptions: tuple[str | None, ...]) -> dict[str, int]:
     """Map required SuperDove band descriptions to one-based raster indexes."""
+    # Find Red, Red Edge, and NIR by name, with bands 6, 7, and 8 as the fallback.
     normalized = {str(name).strip().lower(): index for index, name in enumerate(descriptions, start=1) if name}
     aliases = {
         "red": ("red",),
@@ -234,6 +234,7 @@ def relevant_valid_mask(
     land_valid: np.ndarray | None = None,
 ) -> np.ndarray:
     """Require valid source bands and the configured temporal-observation threshold."""
+    # Keep pixels with valid reflectance, enough dates, and a passing land mask if one is supplied.
     return (
         (red != INPUT_NODATA)
         & (rededge != INPUT_NODATA)
@@ -255,6 +256,7 @@ def exact_histogram_percentiles(
     land_mask: LandMask | None = None,
 ) -> tuple[float, float, int]:
     """Calculate exact integer NIR percentiles using a memory-efficient histogram."""
+    # Count valid NIR values across tiles to find one pair of percentile limits for the whole area.
     histogram = np.zeros(np.iinfo(np.uint16).max + 1, dtype=np.uint64)
     valid_count = 0
     for core, _ in iter_core_windows(processing_window, tile_size):
@@ -278,16 +280,17 @@ def exact_histogram_percentiles(
         raise ValueError(f"Invalid NIR quantization limits: lower={lower}, upper={upper}.")
     return lower, upper, valid_count
 
-
+# Quantize NIR to a fixed number of levels with shared global limits.
 def quantize_nir(nir: np.ndarray, valid: np.ndarray, lower: float, upper: float, levels: int) -> np.ndarray:
     """Quantize NIR to a fixed number of levels with shared global limits."""
     scaled = (nir.astype(np.float32) - lower) / (upper - lower)
     quantized = np.floor(np.clip(scaled, 0.0, 1.0) * levels).astype(np.int16)
     quantized = np.minimum(quantized, levels - 1).astype(np.uint8)
+    # Use 0 as a placeholder for invalid pixels and keep their validity in the separate mask.
     quantized[~valid] = 0
     return quantized
 
-
+# Prepare the normalized-difference indices, GLCM features and SCGD feature for the core tile and write to the output.
 def normalized_difference(
     first: np.ndarray,
     second: np.ndarray,
@@ -295,6 +298,7 @@ def normalized_difference(
     scale_factor: float,
 ) -> np.ndarray:
     """Calculate a normalized-difference index and preserve output nodata."""
+    # Convert the stored values to reflectance before calculating NDVI or NDRE.
     first_reflectance = first.astype(np.float32) * scale_factor
     second_reflectance = second.astype(np.float32) * scale_factor
     denominator = first_reflectance + second_reflectance
@@ -318,24 +322,28 @@ def snake_paths(window_size: int) -> tuple[np.ndarray, np.ndarray]:
 
     paths: list[list[tuple[int, int]]] = []
 
+    # Start R1 at the top left and alternate left-to-right and right-to-left rows.
     r1: list[tuple[int, int]] = []
     for row in range(window_size):
         columns = range(window_size) if row % 2 == 0 else range(window_size - 1, -1, -1)
         r1.extend((row, column) for column in columns)
     paths.append(r1)
 
+    # Start C1 at the top left and alternate downward and upward columns.
     c1: list[tuple[int, int]] = []
     for column in range(window_size):
         rows = range(window_size) if column % 2 == 0 else range(window_size - 1, -1, -1)
         c1.extend((row, column) for row in rows)
     paths.append(c1)
 
+    # Start R2 at the top right and alternate right-to-left and left-to-right rows.
     r2: list[tuple[int, int]] = []
     for row in range(window_size):
         columns = range(window_size - 1, -1, -1) if row % 2 == 0 else range(window_size)
         r2.extend((row, column) for column in columns)
     paths.append(r2)
 
+    # Start C2 at the top right and snake down and up through the columns from right to left.
     c2: list[tuple[int, int]] = []
     reverse_columns = list(range(window_size - 1, -1, -1))
     for sequence_index, column in enumerate(reverse_columns):
@@ -397,6 +405,7 @@ def _update_glcm_pair(
     homogeneity_sums: np.ndarray,
 ) -> None:
     """Add or remove a pair and its reverse to form a symmetric GLCM."""
+    # Turn each pair into a bin index and update both orders to keep the counts symmetric.
     code = first * levels + second
     reverse_code = second * levels + first
     _update_glcm_code(
@@ -445,6 +454,7 @@ def glcm_features(
     homogeneity = np.full((output_height, output_width), output_nodata, dtype=np.float32)
     entropy = np.full((output_height, output_width), output_nodata, dtype=np.float32)
 
+    # Count gray-level pairs to the right, down-right, down, and down-left.
     row_offsets = np.asarray((0, 1, 1, 1), dtype=np.int16)
     col_offsets = np.asarray((1, 1, 0, -1), dtype=np.int16)
     code_count = levels * levels
@@ -453,6 +463,7 @@ def glcm_features(
     for count_value in range(1, maximum_pair_total + 1):
         count_log_count[count_value] = count_value * math.log(count_value)
 
+    # Give larger gray-level differences more weight in contrast and less in homogeneity.
     contrast_weight = np.zeros(code_count, dtype=np.float64)
     homogeneity_weight = np.zeros(code_count, dtype=np.float64)
     for first in range(levels):
@@ -515,14 +526,17 @@ def glcm_features(
                 center_row + radius,
                 center_col + radius,
             )
+            # Calculate GLCM values only when the whole window is valid.
             if valid_count == window_size * window_size:
                 contrast_value = 0.0
                 homogeneity_value = 0.0
                 entropy_value = 0.0
+                # Use each direction's own pair count, then average the four results.
                 for direction in range(4):
                     total = float(pair_totals[direction])
                     contrast_value += contrast_sums[direction] / total
                     homogeneity_value += homogeneity_sums[direction] / total
+                    # Compute entropy from pair counts without building a probability matrix.
                     entropy_value += math.log(total) - entropy_sums[direction] / total
                 contrast[output_row, output_col] = contrast_value / 4.0
                 homogeneity[output_row, output_col] = homogeneity_value / 4.0
@@ -531,6 +545,7 @@ def glcm_features(
             if output_col == output_width - 1:
                 continue
 
+            # Slide one column by removing pairs on the left and adding pairs on the right.
             current_col_low = center_col - radius
             current_col_high = center_col + radius
             for direction in range(4):
@@ -613,11 +628,13 @@ def scgd_feature(
                 center_row + radius,
                 center_col + radius,
             )
+            # Leave the centre pixel as NoData if any pixel in its SCGD window is invalid.
             if valid_count != element_count:
                 continue
 
             top = center_row - radius
             left = center_col - radius
+            # Count how often each gray level occurs to calculate gray diversity.
             gray_counts = np.zeros(levels, dtype=np.int32)
             for local_row in range(window_size):
                 for local_col in range(window_size):
@@ -627,6 +644,7 @@ def scgd_feature(
             for level in range(levels):
                 gray_diversity += shannon_term[gray_counts[level]]
 
+            # Follow each snake path and score runs of consecutive pixels with the same gray level.
             continuity_sum = 0.0
             for path in range(4):
                 first_row = top + int(path_rows[path, 0])
@@ -644,9 +662,11 @@ def scgd_feature(
                         path_entropy += shannon_term[run_length]
                         previous = value
                         run_length = 1
+                # Add the final run when the path ends.
                 path_entropy += shannon_term[run_length]
                 continuity_sum += path_entropy
 
+            # Give equal weight to gray diversity and the mean of the four path entropies.
             output[output_row, output_col] = 0.5 * gray_diversity + 0.125 * continuity_sum
 
     return output
@@ -916,7 +936,7 @@ def _write_features(
     output_dir.mkdir(parents=True, exist_ok=True)
     derived_path = output_dir / DERIVED_FILENAME
     vrt_path = output_dir / STACK_FILENAME
-    quantization_path = args.quantization_parameters
+    quantization_path = output_dir / QUANTIZATION_FILENAME
 
     with rasterio.open(composite_path) as composite, rasterio.open(count_path) as count:
         processing_window = parse_processing_window(args.processing_window, composite.width, composite.height)
@@ -964,6 +984,7 @@ def _write_features(
 
         profile = output_profile(composite, processing_window)
         paths_row, paths_col = snake_paths(args.scgd_window)
+        # Read extra pixels around each tile so texture windows can cross tile boundaries.
         halo = max(args.glcm_window // 2, args.scgd_window // 2)
         core_windows = list(iter_core_windows(processing_window, args.tile_size))
         total_tiles = len(core_windows)
@@ -992,6 +1013,8 @@ def _write_features(
                 col_stop = halo + int(source_core.width)
                 core_slice = np.s_[row_start:row_stop, col_start:col_stop]
 
+                # Calculate the six derived features for the core tile and write to the output.
+                # NDVI, NDRE, GLCM contrast, GLCM homogeneity, GLCM entropy, and SCGD.
                 ndvi = normalized_difference(nir, red, valid, SR_SCALE_FACTOR)[core_slice]
                 ndre = normalized_difference(nir, rededge, valid, SR_SCALE_FACTOR)[core_slice]
                 contrast, homogeneity, entropy = glcm_features(
@@ -1019,6 +1042,7 @@ def _write_features(
                     OUTPUT_NODATA,
                 )
 
+                # Write the six features for the tile core to the output raster.
                 destination.write(
                     np.stack((ndvi, ndre, contrast, homogeneity, entropy, scgd)),
                     window=output_core,
@@ -1033,6 +1057,7 @@ def _write_features(
         print("Building output overview...", flush=True)
         build_overviews(derived_path, [8])
 
+    # Link the eight reflectance bands and the six derived features in one virtual raster.
     write_feature_stack_vrt(
         vrt_path,
         composite_path,
@@ -1040,18 +1065,6 @@ def _write_features(
         processing_window,
         args.glcm_window,
         args.scgd_window,
-    )
-    write_csv(
-        args.output_catalogue,
-        CATALOGUE_FIELDNAMES,
-        feature_catalogue_rows(
-            composite_path,
-            derived_path,
-            vrt_path,
-            args.glcm_window,
-            args.scgd_window,
-            args.gray_levels,
-        ),
     )
 
     return {
@@ -1064,7 +1077,6 @@ def _write_features(
         "glcm_valid_pixels": glcm_valid_pixels,
         "scgd_valid_pixels": scgd_valid_pixels,
     }
-
 
 
 def process_features(composite_path: Path, count_path: Path, output_dir: Path,
@@ -1092,13 +1104,12 @@ def process_features(composite_path: Path, count_path: Path, output_dir: Path,
     output_dir.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".features-", dir=output_dir) as directory:
         staging = Path(directory)
-        staged_args = copy.copy(args)
-        staged_args.quantization_parameters = staging / QUANTIZATION_FILENAME
-        staged_args.output_catalogue = staging / CATALOGUE_FILENAME
-        staged_args.overwrite = True
-        result = _write_features(composite_path, count_path, staging, indexes, staged_args)
+        result = _write_features(composite_path, count_path, staging, indexes, args)
         staged = [staging / DERIVED_FILENAME, staging / STACK_FILENAME,
-                  staged_args.quantization_parameters, staged_args.output_catalogue]
+                  staging / QUANTIZATION_FILENAME, staging / CATALOGUE_FILENAME]
+        write_csv(staged[3], CATALOGUE_FIELDNAMES,
+                  feature_catalogue_rows(composite_path, outputs[0], outputs[1],
+                                         args.glcm_window, args.scgd_window, args.gray_levels))
         check_readable(staged)
         # Rebase all VRT references to the final location before publishing.
         tree = ET.parse(staged[1])
@@ -1109,9 +1120,6 @@ def process_features(composite_path: Path, count_path: Path, output_dir: Path,
             node.set("relativeToVRT", "1")
             node.text = os.path.relpath(target, output_dir.resolve())
         tree.write(staged[1], encoding="UTF-8", xml_declaration=True)
-        write_csv(staged_args.output_catalogue, CATALOGUE_FIELDNAMES,
-                  feature_catalogue_rows(composite_path, outputs[0], outputs[1],
-                                         args.glcm_window, args.scgd_window, args.gray_levels))
         publish(staged, outputs, marker, request)
     result["output_path"] = display_path(outputs[0])
     return result

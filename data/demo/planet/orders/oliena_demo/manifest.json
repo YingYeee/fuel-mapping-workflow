@@ -1,0 +1,165 @@
+{
+  "name": "oliena_demo",
+  "files": [
+    {
+      "path": "PSScene/20260626_104438_70_253a.json",
+      "media_type": "application/json",
+      "size": 8973,
+      "annotations": {
+        "planet/item_id": "20260626_104438_70_253a",
+        "planet/item_type": "PSScene"
+      }
+    },
+    {
+      "path": "PSScene/20260626_104438_70_253a_metadata.json",
+      "media_type": "application/json",
+      "size": 1463,
+      "annotations": {
+        "planet/item_id": "20260626_104438_70_253a",
+        "planet/item_type": "PSScene"
+      }
+    },
+    {
+      "path": "PSScene/20260626_104438_70_253a_demo_clip_3B_AnalyticMS_SR_8b.tif",
+      "media_type": "image/tiff",
+      "size": 12845164,
+      "annotations": {
+        "planet/item_id": "20260626_104438_70_253a",
+        "planet/item_type": "PSScene",
+        "planet/asset_type": "ortho_analytic_8b_sr",
+        "planet/bundle_type": "analytic_8b_sr_udm2"
+      }
+    },
+    {
+      "path": "PSScene/20260626_104438_70_253a_demo_clip_3B_udm2.tif",
+      "media_type": "image/tiff",
+      "size": 54898,
+      "annotations": {
+        "planet/item_id": "20260626_104438_70_253a",
+        "planet/item_type": "PSScene",
+        "planet/asset_type": "ortho_udm2",
+        "planet/bundle_type": "analytic_8b_sr_udm2"
+      }
+    },
+    {
+      "path": "PSScene/20260628_101103_02_2571.json",
+      "media_type": "application/json",
+      "size": 8965,
+      "annotations": {
+        "planet/item_id": "20260628_101103_02_2571",
+        "planet/item_type": "PSScene"
+      }
+    },
+    {
+      "path": "PSScene/20260628_101103_02_2571_metadata.json",
+      "media_type": "application/json",
+      "size": 1467,
+      "annotations": {
+        "planet/item_id": "20260628_101103_02_2571",
+        "planet/item_type": "PSScene"
+      }
+    },
+    {
+      "path": "PSScene/20260628_101103_02_2571_demo_clip_3B_AnalyticMS_SR_8b.tif",
+      "media_type": "image/tiff",
+      "size": 12918912,
+      "annotations": {
+        "planet/item_id": "20260628_101103_02_2571",
+        "planet/item_type": "PSScene",
+        "planet/asset_type": "ortho_analytic_8b_sr",
+        "planet/bundle_type": "analytic_8b_sr_udm2"
+      }
+    },
+    {
+      "path": "PSScene/20260628_101103_02_2571_demo_clip_3B_udm2.tif",
+      "media_type": "image/tiff",
+      "size": 86158,
+      "annotations": {
+        "planet/item_id": "20260628_101103_02_2571",
+        "planet/item_type": "PSScene",
+        "planet/asset_type": "ortho_udm2",
+        "planet/bundle_type": "analytic_8b_sr_udm2"
+      }
+    },
+    {
+      "path": "PSScene/20260628_101105_36_2571.json",
+      "media_type": "application/json",
+      "size": 8963,
+      "annotations": {
+        "planet/item_id": "20260628_101105_36_2571",
+        "planet/item_type": "PSScene"
+      }
+    },
+    {
+      "path": "PSScene/20260628_101105_36_2571_metadata.json",
+      "media_type": "application/json",
+      "size": 1466,
+      "annotations": {
+        "planet/item_id": "20260628_101105_36_2571",
+        "planet/item_type": "PSScene"
+      }
+    },
+    {
+      "path": "PSScene/20260628_101105_36_2571_demo_clip_3B_AnalyticMS_SR_8b.tif",
+      "media_type": "image/tiff",
+      "size": 1250890,
+      "annotations": {
+        "planet/item_id": "20260628_101105_36_2571",
+        "planet/item_type": "PSScene",
+        "planet/asset_type": "ortho_analytic_8b_sr",
+        "planet/bundle_type": "analytic_8b_sr_udm2"
+      }
+    },
+    {
+      "path": "PSScene/20260628_101105_36_2571_demo_clip_3B_udm2.tif",
+      "media_type": "image/tiff",
+      "size": 23972,
+      "annotations": {
+        "planet/item_id": "20260628_101105_36_2571",
+        "planet/item_type": "PSScene",
+        "planet/asset_type": "ortho_udm2",
+        "planet/bundle_type": "analytic_8b_sr_udm2"
+      }
+    },
+    {
+      "path": "PSScene/20260629_101056_36_255c.json",
+      "media_type": "application/json",
+      "size": 8972,
+      "annotations": {
+        "planet/item_id": "20260629_101056_36_255c",
+        "planet/item_type": "PSScene"
+      }
+    },
+    {
+      "path": "PSScene/20260629_101056_36_255c_metadata.json",
+      "media_type": "application/json",
+      "size": 1467,
+      "annotations": {
+        "planet/item_id": "20260629_101056_36_255c",
+        "planet/item_type": "PSScene"
+      }
+    },
+    {
+      "path": "PSScene/20260629_101056_36_255c_demo_clip_3B_AnalyticMS_SR_8b.tif",
+      "media_type": "image/tiff",
+      "size": 12946060,
+      "annotations": {
+        "planet/item_id": "20260629_101056_36_255c",
+        "planet/item_type": "PSScene",
+        "planet/asset_type": "ortho_analytic_8b_sr",
+        "planet/bundle_type": "analytic_8b_sr_udm2"
+      }
+    },
+    {
+      "path": "PSScene/20260629_101056_36_255c_demo_clip_3B_udm2.tif",
+      "media_type": "image/tiff",
+      "size": 53774,
+      "annotations": {
+        "planet/item_id": "20260629_101056_36_255c",
+        "planet/item_type": "PSScene",
+        "planet/asset_type": "ortho_udm2",
+        "planet/bundle_type": "analytic_8b_sr_udm2"
+      }
+    }
+  ]
+}

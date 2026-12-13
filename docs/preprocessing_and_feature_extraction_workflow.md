@@ -39,10 +39,11 @@ python tests/run_workflow_smoke.py
 
 ```text
 data/raw/                  original Planet orders, DEM, and vectors
-data/catalogues/           catalogues, summaries, and parameter JSON
-data/intermediate/dem/     prepared DSM, slope, and aspect
-data/intermediate/planet/  preprocessing rasters
-data/processed/planet/     feature outputs and experiments
+data/outputs/default/catalogues/           catalogues, summaries, and parameter JSON
+data/outputs/default/intermediate/dem/     prepared DSM, slope, and aspect
+data/outputs/default/intermediate/planet/  preprocessing rasters
+data/outputs/default/processed/planet/     default feature outputs
+data/outputs/pilot/                 pilot inputs and sensitivity experiments
 ```
 
 Large rasters are local outputs. Catalogues and summaries provide the
@@ -62,8 +63,8 @@ Inputs are Planet order manifests and referenced STAC, metadata, 8-band
 surface-reflectance, and UDM2 files. Outputs:
 
 ```text
-data/catalogues/catalogue_scenes.csv
-data/catalogues/catalogue_metadata.json
+data/outputs/default/catalogues/catalogue_scenes.csv
+data/outputs/default/catalogues/catalogue_metadata.json
 ```
 
 The `usable` flag requires expected files, `cloud_cover <= 0.2`,
@@ -86,7 +87,7 @@ alignment, nodata metadata, and sampled-value sanity checks.
 Output:
 
 ```text
-data/catalogues/validation_report.csv
+data/outputs/default/catalogues/validation_report.csv
 scene_id,valid,errors,warnings
 ```
 
@@ -114,9 +115,9 @@ unusable flag. The pixel must also be non-nodata in every SR band.
 Outputs:
 
 ```text
-data/intermediate/planet/01_radiometric_masked/
-data/catalogues/radiometric_masked_catalogue.csv
-data/catalogues/radiometric_processing_summary.csv
+data/outputs/default/intermediate/planet/01_radiometric_masked/
+data/outputs/default/catalogues/radiometric_masked_catalogue.csv
+data/outputs/default/catalogues/radiometric_processing_summary.csv
 ```
 
 ### 4. DEM Preparation and Topographic Correction
@@ -129,7 +130,14 @@ pipelines/preprocess/run_topographic_correction.py
 ```
 
 The Copernicus GLO-30 DSM is reprojected to EPSG:32632 at 30 m. GDAL `gdaldem`
-derives slope and aspect. The correction uses mixed-scale SCS+C:
+derives slope and aspect. Quality masking runs on each validated SR and UDM2
+pair's own grid. At the start of topographic correction, masked scenes in another
+CRS are read through a nearest-neighbour `WarpedVRT` at 3 m in EPSG:32632.
+Only the corrected GeoTIFF is written. Scenes already in EPSG:32632 use their
+existing grids. A corrected file in another CRS must be regenerated with
+`--overwrite` or in a new output directory.
+
+The correction uses mixed-scale SCS+C:
 
 ```text
 calculate illumination and band C factors on the 30 m terrain grid
@@ -142,11 +150,11 @@ leave flat and very low-illumination pixels unchanged
 Outputs:
 
 ```text
-data/intermediate/dem/
-data/catalogues/terrain_catalogue.csv
-data/intermediate/planet/02_topographic_corrected/
-data/catalogues/topographic_corrected_catalogue.csv
-data/catalogues/topographic_processing_summary.csv
+data/outputs/default/intermediate/dem/
+data/outputs/default/catalogues/terrain_catalogue.csv
+data/outputs/default/intermediate/planet/02_topographic_corrected/
+data/outputs/default/catalogues/topographic_corrected_catalogue.csv
+data/outputs/default/catalogues/topographic_processing_summary.csv
 ```
 
 The output remains UInt16 scaled reflectance with nodata zero.
@@ -168,9 +176,9 @@ nodata holes remain transparent.
 Outputs:
 
 ```text
-data/intermediate/planet/03_same_date_mosaic/
-data/catalogues/same_date_mosaic_catalogue.csv
-data/catalogues/same_date_mosaic_processing_summary.csv
+data/outputs/default/intermediate/planet/03_same_date_mosaic/
+data/outputs/default/catalogues/same_date_mosaic_catalogue.csv
+data/outputs/default/catalogues/same_date_mosaic_processing_summary.csv
 ```
 
 ### 6. Temporal Composition
@@ -189,11 +197,11 @@ number of valid observations per band and pixel.
 Outputs:
 
 ```text
-data/intermediate/planet/04_temporal_composite/
+data/outputs/default/intermediate/planet/04_temporal_composite/
     <start>_<end>_median_temporal_composite.tif
     <start>_<end>_observation_count.tif
-data/catalogues/temporal_composite_catalogue.csv
-data/catalogues/temporal_composite_processing_summary.csv
+data/outputs/default/catalogues/temporal_composite_catalogue.csv
+data/outputs/default/catalogues/temporal_composite_processing_summary.csv
 ```
 
 ### 7. Feature Extraction
@@ -232,11 +240,11 @@ bands through feature-group ablation with spatial cross-validation.
 Outputs:
 
 ```text
-data/processed/planet/features/derived_features.tif
-data/processed/planet/features/feature_stack.vrt
-data/catalogues/feature_catalogue.csv
-data/catalogues/feature_processing_summary.csv
-data/catalogues/feature_quantization_parameters.json
+data/outputs/default/processed/planet/features/derived_features.tif
+data/outputs/default/processed/planet/features/feature_stack.vrt
+data/outputs/default/catalogues/feature_catalogue.csv
+data/outputs/default/catalogues/feature_processing_summary.csv
+data/outputs/default/catalogues/feature_quantization_parameters.json
 ```
 
 `feature_stack.vrt` references the eight corrected reflectance bands and six

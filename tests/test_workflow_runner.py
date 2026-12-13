@@ -3,6 +3,9 @@ from __future__ import annotations
 import unittest
 from types import SimpleNamespace
 
+import yaml
+
+from fuel_mapping.utils.paths import PROJECT_ROOT
 from pipelines.run_workflow import WORKFLOW_STEPS, select_steps, step_commands, workflow_paths
 
 
@@ -19,6 +22,17 @@ class WorkflowRunnerTests(unittest.TestCase):
         for settings, expected in cases:
             command = step_commands("feature_extraction", paths, settings, args)[0]
             self.assertEqual(command[command.index("--min-observations") + 1], str(expected))
+
+    def test_run_outputs_are_isolated(self) -> None:
+        outputs = PROJECT_ROOT / "data" / "outputs"
+        self.assertEqual(workflow_paths({})["output_root"], outputs / "default")
+        for config, run in (("project", "default"), ("demo", "demo"), ("nine_scenes_land", "nine_scenes")):
+            with self.subTest(config=config):
+                path = PROJECT_ROOT / "configs" / f"{config}.yml"
+                paths = workflow_paths(yaml.safe_load(path.read_text()))
+                self.assertEqual(paths["output_root"], outputs / run)
+                self.assertEqual(paths["scene_catalogue"], outputs / run / "catalogues/catalogue_scenes.csv")
+                self.assertEqual(paths["feature_dir"], outputs / run / "processed/planet/features")
 
     def test_from_and_to_steps_are_inclusive(self) -> None:
         self.assertEqual(

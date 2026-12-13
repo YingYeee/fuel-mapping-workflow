@@ -14,20 +14,18 @@ if str(WORKFLOW_ROOT) not in sys.path:
     sys.path.insert(0, str(WORKFLOW_ROOT))
 
 from fuel_mapping.utils.catalogue import append_csv, read_csv, write_csv
-from fuel_mapping.utils.paths import PROJECT_ROOT, display_path, resolve_project_path
+from fuel_mapping.utils.paths import DEFAULT_OUTPUT_ROOT, display_path, resolve_project_path
 from fuel_mapping.utils.raster import build_overviews
 from fuel_mapping.utils.runtime import utc_run_id
 
 DEFAULT_TOPOGRAPHIC_CATALOGUE = (
-    PROJECT_ROOT
-    / "data"
-    / "catalogues"
+    DEFAULT_OUTPUT_ROOT / "catalogues"
     / "topographic_corrected_catalogue.csv"
 )
-DEFAULT_SCENE_CATALOGUE = PROJECT_ROOT / "data" / "catalogues" / "catalogue_scenes.csv"
-DEFAULT_OUTPUT_DIR = PROJECT_ROOT / "data" / "intermediate" / "planet" / "03_same_date_mosaic"
-DEFAULT_OUTPUT_CATALOGUE = PROJECT_ROOT / "data" / "catalogues" / "same_date_mosaic_catalogue.csv"
-DEFAULT_PROCESSING_SUMMARY = PROJECT_ROOT / "data" / "catalogues" / "same_date_mosaic_processing_summary.csv"
+DEFAULT_SCENE_CATALOGUE = DEFAULT_OUTPUT_ROOT / "catalogues" / "catalogue_scenes.csv"
+DEFAULT_OUTPUT_DIR = DEFAULT_OUTPUT_ROOT / "intermediate" / "planet" / "03_same_date_mosaic"
+DEFAULT_OUTPUT_CATALOGUE = DEFAULT_OUTPUT_ROOT / "catalogues" / "same_date_mosaic_catalogue.csv"
+DEFAULT_PROCESSING_SUMMARY = DEFAULT_OUTPUT_ROOT / "catalogues" / "same_date_mosaic_processing_summary.csv"
 
 OUTPUT_NODATA = 0
 SR_SCALE_FACTOR = 0.0001

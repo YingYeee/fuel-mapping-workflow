@@ -16,10 +16,10 @@ Start with the unified runner and use the stage notes for method details.
 | `feature_extraction_parameters.md` | Current feature defaults and runtime-adjustable options. |
 | `texture_parameter_sensitivity_justification.md` | Evidence for 16 gray levels, GLCM 11 x 11, and SCGD 5 x 5. |
 
-Normal execution:
+Run the included [Oliena demo](../data/demo/README.md):
 
 ```bash
-python pipelines/run_workflow.py --config configs/project.yml
+python pipelines/run_workflow.py --config configs/demo.yml
 ```
 
 Test documentation is in `tests/README.md`. Scientific and software sources

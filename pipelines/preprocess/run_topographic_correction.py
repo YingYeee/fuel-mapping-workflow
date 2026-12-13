@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from contextlib import ExitStack
 from math import ceil
 from pathlib import Path
 from time import perf_counter
@@ -9,37 +10,39 @@ from time import perf_counter
 import numpy as np
 import rasterio
 from affine import Affine
+from rasterio.crs import CRS
 from rasterio.enums import Resampling
-from rasterio.warp import reproject
+from rasterio.vrt import WarpedVRT
+from rasterio.warp import calculate_default_transform, reproject
 
 WORKFLOW_ROOT = Path(__file__).resolve().parents[2]
 if str(WORKFLOW_ROOT) not in sys.path:
     sys.path.insert(0, str(WORKFLOW_ROOT))
 
 from fuel_mapping.utils.catalogue import append_csv, read_csv, write_csv
-from fuel_mapping.utils.paths import PROJECT_ROOT, display_path, resolve_project_path
+from fuel_mapping.utils.paths import DEFAULT_OUTPUT_ROOT, display_path, resolve_project_path
 from fuel_mapping.utils.raster import build_overviews, copy_band_descriptions, set_scale_metadata
 from fuel_mapping.utils.runtime import utc_run_id
 
 DEFAULT_RADIOMETRIC_CATALOGUE = (
-    PROJECT_ROOT
-    / "data"
-    / "catalogues"
+    DEFAULT_OUTPUT_ROOT / "catalogues"
     / "radiometric_masked_catalogue.csv"
 )
-DEFAULT_SCENE_CATALOGUE = PROJECT_ROOT / "data" / "catalogues" / "catalogue_scenes.csv"
-DEFAULT_TERRAIN_DIR = PROJECT_ROOT / "data" / "intermediate" / "dem"
+DEFAULT_SCENE_CATALOGUE = DEFAULT_OUTPUT_ROOT / "catalogues" / "catalogue_scenes.csv"
+DEFAULT_TERRAIN_DIR = DEFAULT_OUTPUT_ROOT / "intermediate" / "dem"
 DEFAULT_SLOPE_PATH = DEFAULT_TERRAIN_DIR / "copernicus_glo30_sardinia_slope_deg_utm32632.tif"
 DEFAULT_ASPECT_PATH = DEFAULT_TERRAIN_DIR / "copernicus_glo30_sardinia_aspect_deg_utm32632.tif"
-DEFAULT_OUTPUT_DIR = PROJECT_ROOT / "data" / "intermediate" / "planet" / "02_topographic_corrected"
-DEFAULT_OUTPUT_CATALOGUE = PROJECT_ROOT / "data" / "catalogues" / "topographic_corrected_catalogue.csv"
-DEFAULT_PROCESSING_SUMMARY = PROJECT_ROOT / "data" / "catalogues" / "topographic_processing_summary.csv"
+DEFAULT_OUTPUT_DIR = DEFAULT_OUTPUT_ROOT / "intermediate" / "planet" / "02_topographic_corrected"
+DEFAULT_OUTPUT_CATALOGUE = DEFAULT_OUTPUT_ROOT / "catalogues" / "topographic_corrected_catalogue.csv"
+DEFAULT_PROCESSING_SUMMARY = DEFAULT_OUTPUT_ROOT / "catalogues" / "topographic_processing_summary.csv"
 
 OUTPUT_NODATA = 0
 SR_SCALE_FACTOR = 0.0001
 SLOPE_THRESHOLD_DEGREES = 10.0
 MIN_COS_I = np.cos(np.deg2rad(80.0))
 MAX_CORRECTION_FACTOR = 3.0
+SCENE_CRS = CRS.from_epsg(32632)
+SCENE_RESOLUTION = 3.0
 TERRAIN_RESOLUTION = 30.0
 
 OVERVIEW_LEVELS = [8]
@@ -57,6 +60,7 @@ def output_profile(src: rasterio.io.DatasetReader) -> dict:
     """Create the output GeoTIFF profile for scaled topographically corrected reflectance."""
     profile = src.profile.copy()
     profile.update(
+        driver="GTiff",
         dtype="uint16",
         nodata=OUTPUT_NODATA,
         compress="deflate",
@@ -252,6 +256,9 @@ def c_factor(reflectance_band_30m: np.ndarray, cos_i_30m: np.ndarray, slope_30m:
 
     x = cos_i_30m[mask].astype("float64")
     y = reflectance_band_30m[mask].astype("float64")
+    # Constant illumination cannot identify a slope; constant reflectance has slope zero.
+    if np.ptp(x) == 0 or np.ptp(y) == 0:
+        return 0.0
     regression_slope, intercept = np.polyfit(x, y, 1)
 
     # If the empirical fit is unstable or physically implausible, fall back to
@@ -314,7 +321,29 @@ def process_scene(row: dict, scene_metadata: dict, slope_path: Path, aspect_path
     sun_elevation = float(scene_metadata["sun_elevation"])
     sun_azimuth = float(scene_metadata["sun_azimuth"])
 
-    with rasterio.open(input_path) as src:
+    with rasterio.open(input_path) as source, ExitStack() as stack:
+        if source.crs is None:
+            raise ValueError(f"Masked scene {scene_id} has no declared CRS: {input_path}")
+        src = source
+        if source.crs != SCENE_CRS:
+            print_step(scene_id, f"reprojecting masked reflectance to {SCENE_CRS} at {SCENE_RESOLUTION:g} m")
+            transform, width, height = calculate_default_transform(
+                source.crs, SCENE_CRS, source.width, source.height, *source.bounds,
+                resolution=SCENE_RESOLUTION,
+            )
+            src = stack.enter_context(
+                WarpedVRT(
+                    source,
+                    crs=SCENE_CRS,
+                    transform=transform,
+                    width=width,
+                    height=height,
+                    src_nodata=source.nodata if source.nodata is not None else OUTPUT_NODATA,
+                    nodata=OUTPUT_NODATA,
+                    resampling=Resampling.nearest,
+                )
+            )
+
         print_step(scene_id, "calculating 30 m terrain illumination")
         cos_i_30m, numerator_base_30m, slope_30m, terrain_transform = terrain_illumination_30m(
             slope_path,
@@ -349,7 +378,7 @@ def process_scene(row: dict, scene_metadata: dict, slope_path: Path, aspect_path
         )
 
         with rasterio.open(out_path, "w", **output_profile(src)) as dst:
-            copy_band_descriptions(src, dst)
+            copy_band_descriptions(source, dst)
             set_scale_metadata(dst, SR_SCALE_FACTOR)
             for band_index in range(1, src.count + 1):
                 print_step(scene_id, f"correcting band {band_index}/{src.count}")
@@ -457,6 +486,14 @@ def main() -> None:
             )
             print_progress(index, len(radiometric_rows), scene_id, status, reason, 0)
             continue
+        if out_path.exists() and (args.summary_only or not args.overwrite):
+            with rasterio.open(out_path) as existing:
+                if existing.crs != SCENE_CRS:
+                    raise ValueError(
+                        f"Existing corrected scene {out_path} has CRS {existing.crs}; "
+                        f"expected {SCENE_CRS}. Rerun topographic correction with --overwrite "
+                        "or use a new output directory."
+                    )
         if args.summary_only:
             output_path = display_path(out_path) if out_path.exists() else ""
             status = "skipped_exists" if out_path.exists() else "pending"

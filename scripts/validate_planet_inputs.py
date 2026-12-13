@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import argparse
-import csv
 import json
 import sys
 from pathlib import Path
@@ -13,11 +12,11 @@ WORKFLOW_ROOT = Path(__file__).resolve().parents[1]
 if str(WORKFLOW_ROOT) not in sys.path:
     sys.path.insert(0, str(WORKFLOW_ROOT))
 
-from fuel_mapping.utils.catalogue import read_csv
-from fuel_mapping.utils.paths import PROJECT_ROOT, display_path, resolve_project_path
+from fuel_mapping.utils.catalogue import read_csv, write_csv
+from fuel_mapping.utils.paths import DEFAULT_OUTPUT_ROOT, display_path, resolve_project_path
 
-DEFAULT_CATALOGUE_PATH = PROJECT_ROOT / "data" / "catalogues" / "catalogue_scenes.csv"
-DEFAULT_REPORT_PATH = PROJECT_ROOT / "data" / "catalogues" / "validation_report.csv"
+DEFAULT_CATALOGUE_PATH = DEFAULT_OUTPUT_ROOT / "catalogues" / "catalogue_scenes.csv"
+DEFAULT_REPORT_PATH = DEFAULT_OUTPUT_ROOT / "catalogues" / "validation_report.csv"
 
 EXPECTED_SR_BANDS = 8
 EXPECTED_UDM2_BANDS = 8
@@ -115,7 +114,9 @@ def validate_rasters(row: dict, errors: list[str], warnings: list[str]) -> None:
 
         # Check that SR and UDM2 share the same CRS, shape, and transform so pixels
         # at the same row and column refer to the same ground location.
-        if sr.crs != udm2.crs:
+        if sr.crs is None or udm2.crs is None:
+            errors.append("SR and UDM2 must both declare a CRS")
+        elif sr.crs != udm2.crs:
             errors.append("SR and UDM2 CRS differ")
         if (sr.width, sr.height) != (udm2.width, udm2.height):
             errors.append("SR and UDM2 shape differ")
@@ -155,15 +156,6 @@ def validate_row(row: dict) -> dict:
     }
 
 
-def write_report(path: Path, rows: list[dict]) -> None:
-    """Write validation results to CSV."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=REPORT_FIELDNAMES)
-        writer.writeheader()
-        writer.writerows(rows)
-
-
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Validate Planet SR/UDM2 inputs listed in the Sardinia-full catalogue."
@@ -176,7 +168,7 @@ def parse_args() -> argparse.Namespace:
 def main() -> None:
     args = parse_args()
     rows = [validate_row(row) for row in read_csv(args.catalogue)]
-    write_report(args.report, rows)
+    write_csv(args.report, REPORT_FIELDNAMES, rows)
 
     valid_count = sum(1 for row in rows if row["valid"] == "yes")
     print(f"Validated {len(rows)} scenes")

@@ -8,7 +8,7 @@ the stage scripts.
 
 ```bash
 conda activate fuel_mapping_env
-python pipelines/run_workflow.py --config configs/project.yml
+python pipelines/run_workflow.py --config configs/demo.yml
 ```
 
 Ordered stages:
@@ -35,6 +35,10 @@ catalogue
 
 ## Configuration
 
+The bundled `configs/demo.yml` uses `data/demo/` and the shared land boundary.
+It reads `configs/nine_scenes_land_preprocessing.yml` and writes only to
+`data/outputs/demo/`. The following defaults apply to local full-size runs.
+
 `configs/project.yml` defines project paths and points to
 `configs/preprocessing.yml` through `processing_config`. If that key is absent,
 the runner looks for `preprocessing.yml` beside the selected project file.
@@ -48,7 +52,9 @@ raw_dem
 output_root
 ```
 
-When `output_root` is set, the runner derives catalogues, intermediate rasters,
+The default output root is `data/outputs/default/`, including for individual stage
+scripts. The nine-scene configuration sets `data/outputs/nine_scenes/`.
+The runner derives catalogues, intermediate rasters,
 processed features, and `workflow_summary.csv` below that root. This keeps
 smoke-test and regional outputs separate from normal project outputs.
 
@@ -92,13 +98,11 @@ Planet order directory and `output_root`:
 ```yaml
 project:
   name: fuel_mapping_region_01
-  crs: EPSG:32632
-  pixel_size_m: 3
 
 processing_config: configs/preprocessing.yml
 
 paths:
-  output_root: data/runs/region_01
+  output_root: data/outputs/region_01
   raw_planet_orders: data/raw/planet/regions/region_01/orders
   raw_dem: data/raw/dem/copernicus_glo30_sardinia_dsm.tif
 ```

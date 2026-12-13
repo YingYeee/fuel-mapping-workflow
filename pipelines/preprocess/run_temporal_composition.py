@@ -4,6 +4,7 @@ import argparse
 import sys
 import warnings
 import tempfile
+from contextlib import ExitStack
 from pathlib import Path
 from time import perf_counter
 
@@ -18,20 +19,18 @@ if str(WORKFLOW_ROOT) not in sys.path:
     sys.path.insert(0, str(WORKFLOW_ROOT))
 
 from fuel_mapping.utils.catalogue import append_csv, read_csv, write_csv
-from fuel_mapping.utils.paths import PROJECT_ROOT, display_path, resolve_project_path
+from fuel_mapping.utils.paths import DEFAULT_OUTPUT_ROOT, display_path, resolve_project_path
 from fuel_mapping.utils.raster import build_overviews
 from fuel_mapping.utils.runtime import utc_run_id
 from fuel_mapping.utils.products import check_readable, publish, request_record, reusable
 
 DEFAULT_INPUT_CATALOGUE = (
-    PROJECT_ROOT
-    / "data"
-    / "catalogues"
+    DEFAULT_OUTPUT_ROOT / "catalogues"
     / "same_date_mosaic_catalogue.csv"
 )
-DEFAULT_OUTPUT_DIR = PROJECT_ROOT / "data" / "intermediate" / "planet" / "04_temporal_composite"
-DEFAULT_OUTPUT_CATALOGUE = PROJECT_ROOT / "data" / "catalogues" / "temporal_composite_catalogue.csv"
-DEFAULT_PROCESSING_SUMMARY = PROJECT_ROOT / "data" / "catalogues" / "temporal_composite_processing_summary.csv"
+DEFAULT_OUTPUT_DIR = DEFAULT_OUTPUT_ROOT / "intermediate" / "planet" / "04_temporal_composite"
+DEFAULT_OUTPUT_CATALOGUE = DEFAULT_OUTPUT_ROOT / "catalogues" / "temporal_composite_catalogue.csv"
+DEFAULT_PROCESSING_SUMMARY = DEFAULT_OUTPUT_ROOT / "catalogues" / "temporal_composite_processing_summary.csv"
 
 INPUT_NODATA = 0
 OUTPUT_NODATA = 0
@@ -71,7 +70,6 @@ def sorted_mosaic_rows(catalogue_path: Path) -> list[dict]:
     return rows
 
 # Verify that the daily mosaics share the same band count, CRS, pixel size, and data types, then build a common 3 m grid covering their combined extent.
-# def validate_sources, def union_grid
 def validate_sources(paths: list[Path]) -> None:
     """Confirm all temporal inputs share band count, CRS, resolution, and band types."""
     if not paths:
@@ -213,10 +211,9 @@ def count_raster_quality_metrics(path: Path) -> dict:
     }
 
 
-def _write_temporal_composite(rows: list[dict], output_dir: Path, overwrite: bool) -> dict:
+def _write_temporal_composite(rows: list[dict], output_dir: Path) -> dict:
     """Build the median temporal composite and observation-count raster."""
     paths = [row["resolved_output_path"] for row in rows]
-    validate_sources(paths)
     composite_id, composite_path, count_path = output_paths(rows, output_dir)
 
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -228,24 +225,17 @@ def _write_temporal_composite(rows: list[dict], output_dir: Path, overwrite: boo
     print(f"Writing median composite: {display_path(composite_path)}", flush=True)
     print(f"Writing observation count: {display_path(count_path)}", flush=True)
 
-    sources = [rasterio.open(path) for path in paths]
+    # Align each date to the common grid, then read the same block from every date.
+    with ExitStack() as inputs:
+        vrts = []
+        for path in paths:
+            src = inputs.enter_context(rasterio.open(path))
+            vrt = WarpedVRT(
+                src, crs=profile["crs"], transform=transform, width=width, height=height,
+                nodata=INPUT_NODATA, src_nodata=INPUT_NODATA, resampling=Resampling.nearest,
+            )
+            vrts.append(inputs.enter_context(vrt))
 
-    ## Align the daily mosaics to the common grid using nearest-neighbor resampling and stack matching 512-by-512 windows along the date axis.
-    vrts = [
-        WarpedVRT(
-            src,
-            crs=profile["crs"],
-            transform=transform,
-            width=width,
-            height=height,
-            nodata=INPUT_NODATA,
-            src_nodata=INPUT_NODATA,
-            resampling=Resampling.nearest,
-        )
-        for src in sources
-    ]
-
-    try:
         with rasterio.open(composite_path, "w", **profile) as composite, rasterio.open(
             count_path, "w", **count_raster_profile
         ) as count_dst:
@@ -257,11 +247,6 @@ def _write_temporal_composite(rows: list[dict], output_dir: Path, overwrite: boo
                 count_dst.write(count, window=window)
                 if block_index == 1 or block_index % 100 == 0 or block_index == total_blocks:
                     print(f"    block {block_index}/{total_blocks}", flush=True)
-    finally:
-        for vrt in vrts:
-            vrt.close()
-        for src in sources:
-            src.close()
 
     set_reflectance_metadata(composite_path, paths[0])
     set_count_metadata(count_path, paths[0])
@@ -304,7 +289,7 @@ def process_temporal_composite(rows: list[dict], output_dir: Path, overwrite: bo
     output_dir.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".temporal-", dir=output_dir) as directory:
         staging = Path(directory)
-        result = _write_temporal_composite(rows, staging, True)
+        result = _write_temporal_composite(rows, staging)
         _, staged_composite, staged_count = output_paths(rows, staging)
         check_readable([staged_composite, staged_count])
         publish([staged_composite, staged_count], outputs, marker, request)

@@ -87,7 +87,7 @@ python scripts/check_topographic_anomaly.py
 It examines a 180 x 180 m box centred at E 540190, N 4457446 and writes:
 
 ```text
-data/catalogues/topographic_anomaly_check.csv
+data/outputs/default/catalogues/topographic_anomaly_check.csv
 ```
 
 One inspected pixel had:

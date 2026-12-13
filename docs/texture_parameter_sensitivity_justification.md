@@ -118,7 +118,7 @@ Sixteen levels were selected because they avoided the coarse response of
 Analysis outputs are stored under:
 
 ```text
-data/processed/planet/feature_experiments/nuoro_oliena/sensitivity_analysis/
+data/outputs/pilot/processed/planet/feature_experiments/nuoro_oliena/sensitivity_analysis/
 ```
 
 The reproducible experiment commands are:

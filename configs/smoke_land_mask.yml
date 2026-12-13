@@ -1,7 +1,5 @@
 project:
   name: smoke_land_mask
-  crs: EPSG:32632
-  pixel_size_m: 3
 processing_config: configs/nine_scenes_land_preprocessing.yml
 paths:
   output_root: tests/output/smoke_land_mask

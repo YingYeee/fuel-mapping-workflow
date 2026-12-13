@@ -16,11 +16,11 @@ WORKFLOW_ROOT = Path(__file__).resolve().parents[1]
 if str(WORKFLOW_ROOT) not in sys.path:
     sys.path.insert(0, str(WORKFLOW_ROOT))
 
-from fuel_mapping.utils.paths import PROJECT_ROOT, display_path
+from fuel_mapping.utils.paths import DEFAULT_OUTPUT_ROOT, PROJECT_ROOT, display_path
 
 DEFAULT_DEM_PATH = PROJECT_ROOT / "data" / "raw" / "dem" / "copernicus_glo30_sardinia_dsm.tif"
-DEFAULT_OUTPUT_DIR = PROJECT_ROOT / "data" / "intermediate" / "dem"
-DEFAULT_CATALOGUE_PATH = PROJECT_ROOT / "data" / "catalogues" / "terrain_catalogue.csv"
+DEFAULT_OUTPUT_DIR = DEFAULT_OUTPUT_ROOT / "intermediate" / "dem"
+DEFAULT_CATALOGUE_PATH = DEFAULT_OUTPUT_ROOT / "catalogues" / "terrain_catalogue.csv"
 
 TARGET_CRS = "EPSG:32632"
 TARGET_RESOLUTION = 30.0
@@ -46,7 +46,7 @@ def set_band_description(path: Path, description: str) -> None:
     with rasterio.open(path, "r+") as dst:
         dst.set_band_description(1, description)
 
-
+# Run gdaldem slope/aspect.
 def run_gdaldem(mode: str, dem_path: Path, output_path: Path, description: str) -> None:
     """Run gdaldem slope/aspect using the same terrain convention as QGIS."""
     gdaldem = shutil.which("gdaldem")

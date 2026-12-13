@@ -8,19 +8,19 @@ topographic correction to radiometrically masked PlanetScope scenes.
 Inputs:
 
 ```text
-data/catalogues/radiometric_masked_catalogue.csv
-data/catalogues/catalogue_scenes.csv
+data/outputs/default/catalogues/radiometric_masked_catalogue.csv
+data/outputs/default/catalogues/catalogue_scenes.csv
 data/raw/dem/copernicus_glo30_sardinia_dsm.tif
 ```
 
 Outputs:
 
 ```text
-data/intermediate/dem/
-data/catalogues/terrain_catalogue.csv
-data/intermediate/planet/02_topographic_corrected/
-data/catalogues/topographic_corrected_catalogue.csv
-data/catalogues/topographic_processing_summary.csv
+data/outputs/default/intermediate/dem/
+data/outputs/default/catalogues/terrain_catalogue.csv
+data/outputs/default/intermediate/planet/02_topographic_corrected/
+data/outputs/default/catalogues/topographic_corrected_catalogue.csv
+data/outputs/default/catalogues/topographic_processing_summary.csv
 ```
 
 Normal execution:
@@ -142,8 +142,8 @@ These fixed-area diagnostics are not workflow stages or acceptance tests:
 
 | Script | Purpose | Output |
 | --- | --- | --- |
-| `scripts/check_topographic_anomaly.py` | Inspect a known low-illumination anomaly in scene `20260626_104438_70_253a`. | `data/catalogues/topographic_anomaly_check.csv` |
-| `scripts/check_topographic_correction_cv.py` | Compare before/after mean, standard deviation, and coefficient of variation in two development boxes. | `data/catalogues/topographic_cv_check.csv` |
+| `scripts/check_topographic_anomaly.py` | Inspect a known low-illumination anomaly in scene `20260626_104438_70_253a`. | `data/outputs/default/catalogues/topographic_anomaly_check.csv` |
+| `scripts/check_topographic_correction_cv.py` | Compare before/after mean, standard deviation, and coefficient of variation in two development boxes. | `data/outputs/default/catalogues/topographic_cv_check.csv` |
 
 Run them only when the original full-scene products and DEM derivatives are
 available.

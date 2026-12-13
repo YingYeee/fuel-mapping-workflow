@@ -1,18 +1,10 @@
 project:
   name: fuel_mapping
-  crs: EPSG:32632
-  pixel_size_m: 3
 
 # Scientific processing settings used by the unified runner.
 processing_config: configs/preprocessing.yml
 
 paths:
-  scene_catalogue: data/catalogues/catalogue_scenes.csv
-  validation_report: data/catalogues/validation_report.csv
-  terrain_catalogue: data/catalogues/terrain_catalogue.csv
-  temporal_composite_catalogue: data/catalogues/temporal_composite_catalogue.csv
-  feature_catalogue: data/catalogues/feature_catalogue.csv
-  feature_output_dir: data/processed/planet/features
+  output_root: data/outputs/default
   raw_planet_orders: data/raw/planet/orders
   raw_dem: data/raw/dem/copernicus_glo30_sardinia_dsm.tif
-  boundaries_dir: data/raw/vector/boundaries

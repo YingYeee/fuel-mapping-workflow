@@ -17,9 +17,9 @@ matching 8-band UDM2 GeoTIFFs
 Outputs:
 
 ```text
-data/intermediate/planet/01_radiometric_masked/
-data/catalogues/radiometric_masked_catalogue.csv
-data/catalogues/radiometric_processing_summary.csv
+data/outputs/default/intermediate/planet/01_radiometric_masked/
+data/outputs/default/catalogues/radiometric_masked_catalogue.csv
+data/outputs/default/catalogues/radiometric_processing_summary.csv
 ```
 
 Normal execution:

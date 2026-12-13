@@ -8,16 +8,16 @@ raster from the same-date mosaics.
 Inputs:
 
 ```text
-data/catalogues/same_date_mosaic_catalogue.csv
-data/intermediate/planet/03_same_date_mosaic/*.tif
+data/outputs/default/catalogues/same_date_mosaic_catalogue.csv
+data/outputs/default/intermediate/planet/03_same_date_mosaic/*.tif
 ```
 
 Outputs:
 
 ```text
-data/intermediate/planet/04_temporal_composite/
-data/catalogues/temporal_composite_catalogue.csv
-data/catalogues/temporal_composite_processing_summary.csv
+data/outputs/default/intermediate/planet/04_temporal_composite/
+data/outputs/default/catalogues/temporal_composite_catalogue.csv
+data/outputs/default/catalogues/temporal_composite_processing_summary.csv
 ```
 
 Normal execution:

@@ -1,10 +1,8 @@
 project:
-  name: nine_scenes_land_20261014
-  crs: EPSG:32632
-  pixel_size_m: 3
+  name: nine_scenes
 processing_config: configs/nine_scenes_land_preprocessing.yml
 paths:
-  output_root: data/runs/nine_scenes_land_20261014
-  raw_planet_orders: data/raw/planet/orders
+  output_root: data/outputs/nine_scenes
+  raw_planet_orders: data/raw/planet/selected_sr_orders
   raw_dem: data/raw/dem/copernicus_glo30_sardinia_dsm.tif
   land_mask: data/raw/vector/boundaries/sardinia_admin_istat_2026.gpkg

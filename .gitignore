@@ -16,10 +16,16 @@ __pycache__/
 venv/
 env/
 
-# Large geospatial data
-data/raw/
-data/intermediate/
-data/processed/*
+# Local runs, intermediate products and full input orders (including JSON/XML).
+/data/outputs/
+/data/qa/
+/data/raw/*
+!/data/raw/vector/
+/data/raw/vector/*
+!/data/raw/vector/boundaries/
+/data/raw/vector/boundaries/*
+!/data/raw/vector/boundaries/.gitkeep
+!/data/raw/vector/boundaries/sardinia_admin_istat_2026.gpkg
 
 *.tif
 *.tiff
@@ -35,36 +41,20 @@ data/processed/*
 *.tgz
 *.7z
 
-# The small derived smoke-test rasters are intentional submission fixtures.
-!tests/data/
-!tests/data/smoke/
-!tests/data/smoke/**
-tests/output/
+# Only the packaged demo inputs are distributed. Never whitelist an order tree.
+/data/demo/**
+!/data/demo/**/
+!/data/demo/README.md
+!/data/demo/dem/oliena_dem.tif
+!/data/demo/planet/orders/oliena_demo/manifest.json
+!/data/demo/planet/orders/oliena_demo/PSScene/*_demo_clip_3B_AnalyticMS_SR_8b.tif
+!/data/demo/planet/orders/oliena_demo/PSScene/*_demo_clip_3B_udm2.tif
+!/data/demo/planet/orders/oliena_demo/PSScene/*.json
 
-# Keep only selected lightweight catalogues and pilot records.
-# Intermediate-stage catalogues and append-only run logs stay local.
-data/catalogues/*
-!data/catalogues/
-!data/catalogues/catalogue_scenes.csv
-!data/catalogues/validation_report.csv
-!data/catalogues/feature_catalogue.csv
-!data/catalogues/feature_processing_summary.csv
-!data/catalogues/catalogue_metadata.json
-!data/catalogues/feature_quantization_parameters.json
-!data/catalogues/feature_experiments/
-!data/catalogues/feature_experiments/nuoro_oliena_w07_g16_summary.csv
-!data/catalogues/feature_experiments/nuoro_oliena_w11_g16_summary.csv
-!data/catalogues/feature_experiments/nuoro_oliena_w15_g16_summary.csv
-!data/catalogues/feature_experiments/nuoro_oliena_w07_g16_quantization.json
-!data/catalogues/feature_experiments/nuoro_oliena_w11_g16_quantization.json
-!data/catalogues/feature_experiments/nuoro_oliena_w15_g16_quantization.json
-!data/catalogues/.gitkeep
-!data/raw/
-!data/raw/vector/
-!data/raw/vector/boundaries/
-!data/raw/vector/boundaries/.gitkeep
-!data/processed/
-!data/processed/.gitkeep
+# Smoke-test fixtures, excluding new GDAL sidecars and generated results.
+!/tests/data/smoke/dem/smoke_dem.tif
+!/tests/data/smoke/planet/orders/*/PSScene/*_smoke_clip_3B_*.tif
+/tests/output/
 
 # References: keep citation notes, not large PDFs
 references/*

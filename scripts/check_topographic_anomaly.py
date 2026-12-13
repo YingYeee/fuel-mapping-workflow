@@ -21,20 +21,20 @@ if str(WORKFLOW_ROOT) not in sys.path:
     sys.path.insert(0, str(WORKFLOW_ROOT))
 
 from fuel_mapping.utils.catalogue import read_csv
-from fuel_mapping.utils.paths import PROJECT_ROOT, display_path
+from fuel_mapping.utils.paths import DEFAULT_OUTPUT_ROOT, display_path
 
 DEFAULT_SCENE_ID = "20260626_104438_70_253a"
 DEFAULT_CENTER_X = 540190.0
 DEFAULT_CENTER_Y = 4457446.0
 DEFAULT_HALF_SIZE = 90.0
-DEFAULT_RADIOMETRIC_DIR = PROJECT_ROOT / "data" / "intermediate" / "planet" / "01_radiometric_masked"
-DEFAULT_TOPOGRAPHIC_DIR = PROJECT_ROOT / "data" / "intermediate" / "planet" / "02_topographic_corrected"
-DEFAULT_SCENE_CATALOGUE = PROJECT_ROOT / "data" / "catalogues" / "catalogue_scenes.csv"
-DEFAULT_SLOPE_PATH = PROJECT_ROOT / "data" / "intermediate" / "dem" / "copernicus_glo30_sardinia_slope_deg_utm32632.tif"
+DEFAULT_RADIOMETRIC_DIR = DEFAULT_OUTPUT_ROOT / "intermediate" / "planet" / "01_radiometric_masked"
+DEFAULT_TOPOGRAPHIC_DIR = DEFAULT_OUTPUT_ROOT / "intermediate" / "planet" / "02_topographic_corrected"
+DEFAULT_SCENE_CATALOGUE = DEFAULT_OUTPUT_ROOT / "catalogues" / "catalogue_scenes.csv"
+DEFAULT_SLOPE_PATH = DEFAULT_OUTPUT_ROOT / "intermediate" / "dem" / "copernicus_glo30_sardinia_slope_deg_utm32632.tif"
 DEFAULT_ASPECT_PATH = (
-    PROJECT_ROOT / "data" / "intermediate" / "dem" / "copernicus_glo30_sardinia_aspect_deg_utm32632.tif"
+    DEFAULT_OUTPUT_ROOT / "intermediate" / "dem" / "copernicus_glo30_sardinia_aspect_deg_utm32632.tif"
 )
-DEFAULT_OUTPUT_PATH = PROJECT_ROOT / "data" / "catalogues" / "topographic_anomaly_check.csv"
+DEFAULT_OUTPUT_PATH = DEFAULT_OUTPUT_ROOT / "catalogues" / "topographic_anomaly_check.csv"
 
 SCALE_FACTOR = 0.0001
 UINT16_MAX = np.iinfo("uint16").max

@@ -1,0 +1,9 @@
+# Self-contained Oliena demo. Run from the repository root.
+project:
+  name: oliena_demo
+processing_config: configs/nine_scenes_land_preprocessing.yml
+paths:
+  output_root: data/outputs/demo
+  raw_planet_orders: data/demo/planet/orders
+  raw_dem: data/demo/dem/oliena_dem.tif
+  land_mask: data/raw/vector/boundaries/sardinia_admin_istat_2026.gpkg

@@ -1,4 +1,4 @@
-"""Create a small, reproducible Nuoro--Oliena workflow test dataset.
+"""Rebuild the smoke-test inputs or the larger Oliena demo from local scenes.
 
 The derived crops retain four existing Planet scenes from three dates.  The
 two 2026-06-28 crops overlap, so same-date mosaicking is exercised, while all
@@ -21,9 +21,9 @@ WORKFLOW_ROOT = Path(__file__).resolve().parents[1]
 if str(WORKFLOW_ROOT) not in sys.path:
     sys.path.insert(0, str(WORKFLOW_ROOT))
 
-from fuel_mapping.utils.paths import PROJECT_ROOT, display_path, resolve_project_path
+from fuel_mapping.utils.paths import DEFAULT_OUTPUT_ROOT, PROJECT_ROOT, display_path, resolve_project_path
 
-SOURCE_CATALOGUE = PROJECT_ROOT / "data" / "catalogues" / "catalogue_scenes.csv"
+SOURCE_CATALOGUE = DEFAULT_OUTPUT_ROOT / "catalogues" / "catalogue_scenes.csv"
 SOURCE_DEM = PROJECT_ROOT / "data" / "raw" / "dem" / "copernicus_glo30_sardinia_dsm.tif"
 OUTPUT_ROOT = PROJECT_ROOT / "tests" / "data" / "smoke"
 ORDER_NAME = "fuelmap_smoke_nuoro_oliena_crops_v01"
@@ -36,6 +36,11 @@ SCENE_BOUNDS = {
     "20260628_101105_36_2571": (525771.0, 4459647.0, 526539.0, 4460415.0),
     "20260629_101056_36_255c": FULL_BOUNDS,
 }
+
+
+# Figure 11 in the report. The second 28 June scene starts inside this window.
+DEMO_BOUNDS = (530964.0, 4459464.0, 534036.0, 4462536.0)
+DEMO_ROOT = PROJECT_ROOT / "data" / "demo"
 
 
 def read_catalogue(path: Path) -> dict[str, dict]:
@@ -118,7 +123,15 @@ def patch_stac_item(
     item["bbox"] = bbox
     item["geometry"] = geometry
     transform = [3.0, 0.0, bounds[0], 0.0, -3.0, bounds[3], 0.0, 0.0, 1.0]
-    for asset in item.get("assets", {}).values():
+    # Only the local metadata and two cropped rasters travel with the subset.
+    item["links"] = []
+    item.pop("collection", None)
+    item["assets"] = {
+        key: asset for key, asset in item["assets"].items()
+        if asset["href"].endswith("_metadata.json")
+        or asset.get("pl:asset_type") in {"ortho_analytic_8b_sr", "ortho_udm2"}
+    }
+    for asset in item["assets"].values():
         asset_type = asset.get("pl:asset_type")
         if asset_type == "ortho_analytic_8b_sr":
             asset["href"] = f"./{sr_name}"
@@ -132,13 +145,13 @@ def patch_stac_item(
     write_json(output_path, item)
 
 
-def patch_metadata(source_path: Path, output_path: Path, bounds: tuple[float, float, float, float]) -> None:
+def patch_metadata(source_path: Path, output_path: Path, bounds: tuple[float, float, float, float], name: str) -> None:
     """Copy scene metadata and identify the derived spatial subset."""
     with source_path.open(encoding="utf-8") as stream:
         metadata = json.load(stream)
     _, geometry = geographic_footprint(bounds)
     metadata["geometry"] = geometry
-    metadata.setdefault("properties", {})["derived_subset"] = "Nuoro-Oliena workflow smoke test"
+    metadata.setdefault("properties", {})["derived_subset"] = name
     write_json(output_path, metadata)
 
 
@@ -160,14 +173,16 @@ def manifest_record(path: Path, scene_id: str, asset_type: str | None = None) ->
     }
 
 
-def create_planet_crops(catalogue_path: Path, output_root: Path, overwrite: bool) -> None:
+def create_planet_crops(catalogue_path: Path, output_root: Path, overwrite: bool, demo: bool) -> None:
     """Create cropped SR/UDM2 pairs and the local order metadata."""
     rows = read_catalogue(catalogue_path)
     missing = sorted(set(SCENE_BOUNDS) - set(rows))
     if missing:
-        raise ValueError(f"Source catalogue is missing smoke scene(s): {', '.join(missing)}")
+        raise ValueError(f"Source catalogue is missing scene(s): {', '.join(missing)}")
 
-    order_dir = output_root / "planet" / "orders" / ORDER_NAME
+    order_name = "oliena_demo" if demo else ORDER_NAME
+    tag = "demo" if demo else "smoke"
+    order_dir = output_root / "planet" / "orders" / order_name
     scene_dir = order_dir / "PSScene"
     manifest_files = []
 
@@ -178,18 +193,24 @@ def create_planet_crops(catalogue_path: Path, output_root: Path, overwrite: bool
         metadata_source = resolve_project_path(row["metadata_path"])
         stac_source = metadata_source.with_name(f"{scene_id}.json")
 
-        sr_output = scene_dir / f"{scene_id}_smoke_clip_3B_AnalyticMS_SR_8b.tif"
-        udm2_output = scene_dir / f"{scene_id}_smoke_clip_3B_udm2.tif"
+        if demo:
+            with rasterio.open(sr_source) as src:
+                window = from_bounds(*DEMO_BOUNDS, transform=src.transform).round_offsets().round_lengths()
+                window = window.intersection(rasterio.windows.Window(0, 0, src.width, src.height))
+                bounds = src.window_bounds(window)
+
+        sr_output = scene_dir / f"{scene_id}_{tag}_clip_3B_AnalyticMS_SR_8b.tif"
+        udm2_output = scene_dir / f"{scene_id}_{tag}_clip_3B_udm2.tif"
         metadata_output = scene_dir / f"{scene_id}_metadata.json"
         stac_output = scene_dir / f"{scene_id}.json"
         outputs = (sr_output, udm2_output, metadata_output, stac_output)
 
         if all(path.exists() for path in outputs) and not overwrite:
-            print(f"Reusing smoke crop: {scene_id}")
+            print(f"Reusing {tag} crop: {scene_id}")
         elif any(path.exists() for path in outputs) and not overwrite:
-            raise FileExistsError(f"Only part of the smoke scene exists for {scene_id}; use --overwrite.")
+            raise FileExistsError(f"Only part of the {tag} scene exists for {scene_id}; use --overwrite.")
         else:
-            print(f"Cropping smoke scene: {scene_id}")
+            print(f"Cropping {tag} scene: {scene_id}")
             crop_raster(sr_source, sr_output, bounds)
             crop_raster(udm2_source, udm2_output, bounds)
             with rasterio.open(sr_output) as cropped:
@@ -202,7 +223,7 @@ def create_planet_crops(catalogue_path: Path, output_root: Path, overwrite: bool
                     cropped.width,
                     cropped.height,
                 )
-            patch_metadata(metadata_source, metadata_output, bounds)
+            patch_metadata(metadata_source, metadata_output, bounds, order_name)
 
         manifest_files.extend(
             [
@@ -213,22 +234,23 @@ def create_planet_crops(catalogue_path: Path, output_root: Path, overwrite: bool
             ]
         )
 
-    write_json(order_dir / "manifest.json", {"name": ORDER_NAME, "files": manifest_files})
+    write_json(order_dir / "manifest.json", {"name": order_name, "files": manifest_files})
 
 
-def create_dem_crop(source_path: Path, output_root: Path, overwrite: bool) -> None:
+def create_dem_crop(source_path: Path, output_root: Path, overwrite: bool, demo: bool) -> None:
     """Crop the source DEM with a buffer for terrain derivatives."""
-    output_path = output_root / "dem" / "smoke_dem.tif"
+    bounds = DEMO_BOUNDS if demo else FULL_BOUNDS
+    output_path = output_root / "dem" / ("oliena_dem.tif" if demo else "smoke_dem.tif")
     if output_path.exists() and not overwrite:
-        print(f"Reusing smoke DEM: {display_path(output_path)}")
+        print(f"Reusing DEM: {display_path(output_path)}")
         return
 
     # A 3 km buffer avoids missing terrain values at the Planet crop edges.
     buffered = (
-        FULL_BOUNDS[0] - 3000.0,
-        FULL_BOUNDS[1] - 3000.0,
-        FULL_BOUNDS[2] + 3000.0,
-        FULL_BOUNDS[3] + 3000.0,
+        bounds[0] - 3000.0,
+        bounds[1] - 3000.0,
+        bounds[2] + 3000.0,
+        bounds[3] + 3000.0,
     )
     with rasterio.open(source_path) as source:
         source_bounds = transform_bounds("EPSG:32632", source.crs, *buffered)
@@ -251,23 +273,25 @@ def create_dem_crop(source_path: Path, output_root: Path, overwrite: bool) -> No
             output.update_tags(**source.tags())
             if source.descriptions[0]:
                 output.set_band_description(1, source.descriptions[0])
-    print(f"Created smoke DEM: {display_path(output_path)}")
+    print(f"Created DEM: {display_path(output_path)}")
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Create the small Nuoro-Oliena end-to-end workflow dataset.")
     parser.add_argument("--catalogue", type=Path, default=SOURCE_CATALOGUE)
     parser.add_argument("--dem", type=Path, default=SOURCE_DEM)
-    parser.add_argument("--output-root", type=Path, default=OUTPUT_ROOT)
+    parser.add_argument("--demo", action="store_true", help="Build the 1024 x 1024 Oliena demo instead of smoke inputs.")
+    parser.add_argument("--output-root", type=Path)
     parser.add_argument("--overwrite", action="store_true")
     return parser.parse_args()
 
 
 def main() -> None:
     args = parse_args()
-    create_planet_crops(args.catalogue, args.output_root, args.overwrite)
-    create_dem_crop(args.dem, args.output_root, args.overwrite)
-    print(f"Smoke-test inputs are ready in {display_path(args.output_root)}")
+    root = args.output_root or (DEMO_ROOT if args.demo else OUTPUT_ROOT)
+    create_planet_crops(args.catalogue, root, args.overwrite, args.demo)
+    create_dem_crop(args.dem, root, args.overwrite, args.demo)
+    print(f"Inputs are ready in {display_path(root)}")
 
 
 if __name__ == "__main__":

@@ -1,2 +1,0 @@
-run_id,status,reason,input_path,observation_count_path,output_path,width,height,min_observations,index_valid_pixels,glcm_valid_pixels,scgd_valid_pixels,processing_seconds
-20260818T100537+0000,processed,,data/intermediate/planet/04_temporal_composite/2026-06-26_2026-06-29_median_temporal_composite.tif,data/intermediate/planet/04_temporal_composite/2026-06-26_2026-06-29_observation_count.tif,data/processed/planet/feature_experiments/nuoro_oliena/w15_g16/derived_features.tif,4096,4096,2,16510774,16459885,16495083,9

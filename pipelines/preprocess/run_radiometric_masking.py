@@ -13,15 +13,15 @@ if str(WORKFLOW_ROOT) not in sys.path:
     sys.path.insert(0, str(WORKFLOW_ROOT))
 
 from fuel_mapping.utils.catalogue import append_csv, read_csv, write_csv
-from fuel_mapping.utils.paths import PROJECT_ROOT, display_path, resolve_project_path
+from fuel_mapping.utils.paths import DEFAULT_OUTPUT_ROOT, display_path, resolve_project_path
 from fuel_mapping.utils.raster import build_overviews, copy_band_descriptions, set_scale_metadata
 from fuel_mapping.utils.runtime import utc_run_id
 
-DEFAULT_CATALOGUE_PATH = PROJECT_ROOT / "data" / "catalogues" / "catalogue_scenes.csv"
-DEFAULT_VALIDATION_PATH = PROJECT_ROOT / "data" / "catalogues" / "validation_report.csv"
-DEFAULT_OUTPUT_DIR = PROJECT_ROOT / "data" / "intermediate" / "planet" / "01_radiometric_masked"
-DEFAULT_OUTPUT_CATALOGUE = PROJECT_ROOT / "data" / "catalogues" / "radiometric_masked_catalogue.csv"
-DEFAULT_RUN_LOG = PROJECT_ROOT / "data" / "catalogues" / "radiometric_processing_summary.csv"
+DEFAULT_CATALOGUE_PATH = DEFAULT_OUTPUT_ROOT / "catalogues" / "catalogue_scenes.csv"
+DEFAULT_VALIDATION_PATH = DEFAULT_OUTPUT_ROOT / "catalogues" / "validation_report.csv"
+DEFAULT_OUTPUT_DIR = DEFAULT_OUTPUT_ROOT / "intermediate" / "planet" / "01_radiometric_masked"
+DEFAULT_OUTPUT_CATALOGUE = DEFAULT_OUTPUT_ROOT / "catalogues" / "radiometric_masked_catalogue.csv"
+DEFAULT_RUN_LOG = DEFAULT_OUTPUT_ROOT / "catalogues" / "radiometric_processing_summary.csv"
 
 OUTPUT_NODATA = 0
 SR_SCALE_FACTOR = 0.0001
@@ -121,14 +121,13 @@ def process_scene(row: dict, output_dir: Path, overwrite: bool) -> dict:
         print_step(scene_id, "applying UDM2 mask")
         clear_mask = make_clear_mask(udm2_data)
         valid_mask = clear_mask & sr_valid_mask(sr_raw, sr.nodata)
-        masked_sr = sr_raw.copy()
-        masked_sr[:, ~valid_mask] = OUTPUT_NODATA
+        sr_raw[:, ~valid_mask] = OUTPUT_NODATA
 
         overview_levels = sr.overviews(1)
 
         print_step(scene_id, "writing masked scaled reflectance GeoTIFF")
         with rasterio.open(out_path, "w", **output_profile(sr)) as dst:
-            dst.write(masked_sr)
+            dst.write(sr_raw)
             copy_band_descriptions(sr, dst)
             set_scale_metadata(dst, SR_SCALE_FACTOR)
 

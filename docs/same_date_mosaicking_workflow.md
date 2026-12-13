@@ -8,16 +8,16 @@ the same date.
 Inputs:
 
 ```text
-data/catalogues/topographic_corrected_catalogue.csv
-data/catalogues/catalogue_scenes.csv
+data/outputs/default/catalogues/topographic_corrected_catalogue.csv
+data/outputs/default/catalogues/catalogue_scenes.csv
 ```
 
 Outputs:
 
 ```text
-data/intermediate/planet/03_same_date_mosaic/
-data/catalogues/same_date_mosaic_catalogue.csv
-data/catalogues/same_date_mosaic_processing_summary.csv
+data/outputs/default/intermediate/planet/03_same_date_mosaic/
+data/outputs/default/catalogues/same_date_mosaic_catalogue.csv
+data/outputs/default/catalogues/same_date_mosaic_processing_summary.csv
 ```
 
 Normal execution:

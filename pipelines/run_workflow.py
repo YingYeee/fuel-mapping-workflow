@@ -18,6 +18,11 @@ import yaml
 
 WORKFLOW_ROOT = Path(__file__).resolve().parents[1]
 
+if str(WORKFLOW_ROOT) not in sys.path:
+    sys.path.insert(0, str(WORKFLOW_ROOT))
+
+from fuel_mapping.utils.paths import DEFAULT_OUTPUT_ROOT
+
 WORKFLOW_STEPS = [
     "catalogue",
     "validation",
@@ -113,7 +118,7 @@ def load_configs(config_path: Path) -> tuple[dict, dict, Path | None]:
 def workflow_paths(config: dict) -> dict[str, Path]:
     """Build the conventional inputs and outputs used by every stage."""
     configured = config.get("paths", {})
-    output_root = resolve_path(configured.get("output_root", "data"))
+    output_root = resolve_path(configured.get("output_root", DEFAULT_OUTPUT_ROOT))
     catalogue_dir = output_root / "catalogues"
     intermediate_root = output_root / "intermediate"
 

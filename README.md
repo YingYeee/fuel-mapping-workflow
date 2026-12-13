@@ -1,23 +1,70 @@
-# Fuel Mapping Workflow
+# PlanetScope fuel mapping workflow
 
-For the nine-scene land-masked run, use `configs/nine_scenes_land.yml` and
-the staged Chinese instructions in `docs/nine_scene_land_mask_manual.md`.
-The default project configuration retains the previous unmasked behavior.
+This course project prepares spectral and texture predictors for vegetation
+fuel mapping in Sardinia. The output is a 14-band feature stack for subsequent
+classification.
 
-This course project implements a PlanetScope preprocessing and feature
-extraction workflow for later fuel-category mapping. It produces predictor
-rasters and catalogues; it does not train a classifier or deliver a final
-Sardinia fuel map.
+## Run the Oliena demo
 
-## Run the Workflow
-
-Create the environment and run from the repository root:
+Download or clone the repository, open a terminal in its root directory and
+run the following commands. The first command creates the Conda environment
+once. All demo inputs are included. No Planet account, external data download
+or configuration edits are needed.
 
 ```bash
 conda env create -f environment.yml
 conda activate fuel_mapping_env
-python pipelines/run_workflow.py --config configs/project.yml
+python pipelines/run_workflow.py --config configs/demo.yml
 ```
+
+The final file is `data/outputs/demo/processed/planet/features/feature_stack.vrt`.
+Keep the output folders together because the VRT references two GeoTIFFs.
+
+The demo runs all seven stages on four PlanetScope crops from three dates.
+The two images from 28 June overlap. The result covers the 1024 × 1024 pixel
+Oliena window shown in Figure 11 of the report. The shorter date range and
+locally fitted parameters mean that pixel values can differ from the
+nine-scene results. See [demo inputs and expected results](data/demo/README.md).
+
+### Inspect the results
+
+In QGIS, add `feature_stack.vrt` as a raster layer. For natural colour, use
+bands 6, 4 and 2 as red, green and blue. For a single feature, select
+singleband pseudocolour and choose a band from the table.
+
+| Bands | Contents |
+| --- | --- |
+| 1–8 | Median surface reflectance |
+| 9–10 | NDVI and NDRE |
+| 11–13 | GLCM contrast, homogeneity and entropy |
+| 14 | SCGD |
+
+The terminal should end with `Workflow completed successfully`. Check
+`data/outputs/demo/catalogues/validation_report.csv` for four valid inputs
+and `data/outputs/demo/catalogues/feature_catalogue.csv` for 14 predictors.
+The final grid uses 3 m pixels in EPSG:32632. To rebuild after changing
+inputs or moving an existing run, repeat the demo command with `--overwrite`.
+
+## Other configurations
+
+Only `configs/demo.yml` is needed for the demonstration. Each project file
+loads its processing settings automatically. Pass a **project file** to
+`--config`.
+
+| Project file in `configs/` | Use | Input data |
+| --- | --- | --- |
+| `demo.yml` | Oliena demonstration with land masking | Included |
+| `smoke_land_mask.yml` | Small land-masked test | Included |
+| `smoke_test.yml` | Small test without land masking | Included |
+| `nine_scenes_land.yml` | Full land-masked experiment | Supply the selected orders and DSM |
+| `project.yml` | Default unmasked workflow | Supply local orders and DSM |
+
+The demo and land-masked runs share `nine_scenes_land_preprocessing.yml`.
+The default and unmasked smoke runs use `preprocessing.yml` and
+`smoke_preprocessing.yml`, respectively. The full experiment is described
+in [the nine-scene manual](docs/nine_scene_land_mask_manual.md).
+
+## Workflow and advanced options
 
 The runner calls the stage scripts in this order:
 
@@ -26,7 +73,7 @@ catalogue -> validation -> radiometric_masking -> topographic_correction
           -> mosaicking -> temporal_composition -> feature_extraction
 ```
 
-Useful options:
+Examples for full-size inputs with `configs/project.yml`:
 
 ```bash
 # Process a small scene subset
@@ -99,16 +146,27 @@ workflow:
 python pipelines/run_workflow.py --config configs/project.yml
 ```
 
-For a new full-data run in a separate destination, use the supplied
-`configs/report_reproduction.yml`. It writes under `data/runs/report_reproduction`
-and uses the formal processing settings. Run with `--dry-run` first to inspect
-its paths. Unlike `project.yml`, it contains no individual output overrides.
+Without `--config`, the runner uses `configs/project.yml` and
+`configs/preprocessing.yml` without a land mask. Outputs go to `data/outputs/default/`. For a separate output
+directory, follow the [regional run example](docs/unified_workflow.md#regional-runs).
+
+The workflow targets Sardinia (EPSG:32632). Terrain preparation uses a
+30 m grid. During topographic correction, masked scenes in other CRSs
+are reprojected on read to EPSG:32632 at 3 m resolution.
+
+The nine-scene run reads four SR orders from `data/raw/planet/selected_sr_orders/`
+and writes to `data/outputs/nine_scenes/`. To run it independently, copy `configs/nine_scenes_land.yml`,
+set `paths.raw_planet_orders` to the directory containing the selected orders
+and choose a new `paths.output_root`. Check the selected scenes and paths
+with `--dry-run` before processing.
 
 See `docs/feature_extraction_workflow.md` for the command that reproduces the
 documented 4096 x 4096-pixel Nuoro-Oliena feature window. The repository smoke
 inputs are a separate, much smaller dataset for end-to-end software testing.
 
 ## Project Layout
+
+See the [data directory guide](data/README.md) for each run’s input and output paths, catalogue files and local QA checks.
 
 ```text
 fuel_mapping/          reusable utility code
@@ -117,10 +175,10 @@ scripts/               catalogue, terrain, QA, and smoke-data helpers
 configs/               project and processing configuration
 docs/                  workflow and parameter documentation
 references/            source guide and BibTeX bibliography
-data/catalogues/       lightweight catalogues and summaries
-data/raw/              local full-size inputs, not version controlled
-data/intermediate/     local intermediate rasters, not version controlled
-data/processed/        local feature outputs, not version controlled
+data/demo/             included Oliena crops and buffered DSM
+data/raw/              shared boundary and locally supplied full-size data
+data/outputs/          generated results by run (default, demo, nine_scenes, pilot)
+data/qa/               optional local diagnostics
 tests/data/smoke/      small derived end-to-end test inputs
 ```
 
@@ -135,17 +193,14 @@ The final logical feature stack contains eight corrected reflectance bands,
 NDVI, NDRE, three NIR GLCM features, and one NIR SCGD feature. Its common mask
 retains pixels where all 14 predictors are available.
 
-Large original PlanetScope scenes, normal intermediate rasters, and generated
-smoke outputs are excluded from version control. Include the small derived
-smoke inputs in a submitted package only when the Planet licence and course
-data-sharing rules permit it.
+Full-size raster inputs, local run directories and generated demo and smoke
+outputs are excluded from new submissions. The distributed sample data
+retain their source attribution and licence terms.
 
 ## Output Recovery and Portable Delivery
 
 Temporal and feature stages now verify complete output sets and saved input/
 parameter records before reuse. Missing, changed, or legacy output sets stop
-with instructions to use `--overwrite` or a new output location. Existing
-course-project TIFFs remain usable for the report; no full-image regeneration
-was performed for this update. New and migrated feature VRTs use relative links;
+with instructions to use `--overwrite` or a new output location. Feature VRTs use relative links;
 include their source rasters and preserve the directory layout when sharing.
 See `docs/output_recovery_and_portability.md` for details and limitations.

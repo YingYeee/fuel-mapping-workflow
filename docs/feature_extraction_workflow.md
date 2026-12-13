@@ -8,8 +8,8 @@ PlanetScope temporal composite.
 Inputs:
 
 ```text
-data/catalogues/temporal_composite_catalogue.csv
-data/intermediate/planet/04_temporal_composite/
+data/outputs/default/catalogues/temporal_composite_catalogue.csv
+data/outputs/default/intermediate/planet/04_temporal_composite/
     <date_range>_median_temporal_composite.tif
     <date_range>_observation_count.tif
 ```
@@ -17,10 +17,10 @@ data/intermediate/planet/04_temporal_composite/
 Outputs:
 
 ```text
-data/processed/planet/features/
+data/outputs/default/processed/planet/features/
     derived_features.tif
     feature_stack.vrt
-data/catalogues/
+data/outputs/default/catalogues/
     feature_catalogue.csv
     feature_processing_summary.csv
     feature_quantization_parameters.json
@@ -146,10 +146,10 @@ Development window:
 ```bash
 python pipelines/feature_extraction/run_feature_extraction.py \
   --processing-window 2560 512 512 512 \
-  --output-dir data/processed/planet/feature_test \
-  --output-catalogue data/catalogues/feature_test_catalogue.csv \
-  --processing-summary data/catalogues/feature_test_processing_summary.csv \
-  --quantization-parameters data/catalogues/feature_test_quantization.json \
+  --output-dir data/outputs/default/processed/planet/feature_test \
+  --output-catalogue data/outputs/default/catalogues/feature_test_catalogue.csv \
+  --processing-summary data/outputs/default/catalogues/feature_test_processing_summary.csv \
+  --quantization-parameters data/outputs/default/catalogues/feature_test_quantization.json \
   --skip-overviews \
   --overwrite
 ```
@@ -158,13 +158,13 @@ Formal 4096 x 4096-pixel Nuoro-Oliena pilot:
 
 ```bash
 python pipelines/feature_extraction/run_feature_extraction.py \
-  --input-composite data/intermediate/planet/04_temporal_composite/2026-06-26_2026-06-29_median_temporal_composite.tif \
-  --observation-count data/intermediate/planet/04_temporal_composite/2026-06-26_2026-06-29_observation_count.tif \
+  --input-composite data/outputs/pilot/intermediate/planet/04_temporal_composite/2026-06-26_2026-06-29_median_temporal_composite.tif \
+  --observation-count data/outputs/pilot/intermediate/planet/04_temporal_composite/2026-06-26_2026-06-29_observation_count.tif \
   --processing-window 4029 4193 4096 4096 \
-  --output-dir data/processed/planet/features/nuoro_oliena_4096 \
-  --output-catalogue data/catalogues/nuoro_oliena_4096_feature_catalogue.csv \
-  --processing-summary data/catalogues/nuoro_oliena_4096_processing_summary.csv \
-  --quantization-parameters data/catalogues/nuoro_oliena_4096_quantization.json \
+  --output-dir data/outputs/pilot/processed/planet/features/nuoro_oliena_4096 \
+  --output-catalogue data/outputs/pilot/catalogues/nuoro_oliena_4096_feature_catalogue.csv \
+  --processing-summary data/outputs/pilot/catalogues/nuoro_oliena_4096_processing_summary.csv \
+  --quantization-parameters data/outputs/pilot/catalogues/nuoro_oliena_4096_quantization.json \
   --tile-size 1024 \
   --min-observations 2 \
   --gray-levels 16 \
@@ -261,7 +261,7 @@ with the VRT while preserving their relative directory layout; the VRT alone
 is not a self-contained dataset. Existing absolute VRTs can be converted with:
 
 ```bash
-python scripts/make_feature_vrt_portable.py data/processed/planet/features/feature_stack.vrt
+python scripts/make_feature_vrt_portable.py data/outputs/default/processed/planet/features/feature_stack.vrt
 ```
 
 ## Land-only quantization and features

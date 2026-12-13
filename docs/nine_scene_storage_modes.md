@@ -1,6 +1,6 @@
 # 九景处理的两种节省磁盘方式
 
-适用配置：九景已通过输入验证的 data/runs/nine_scenes_land_20261014/run.yml。它指向筛选过的 SR 订单目录，并沿用九景陆地掩膜的处理参数。
+适用配置：九景已通过输入验证的 `configs/nine_scenes_land.yml`。它指向筛选过的 SR 订单目录，并沿用九景陆地掩膜的处理参数。
 
 ## 现有命令的行为
 
@@ -51,13 +51,13 @@
 ~~~bash
 conda activate fuel_mapping_env
 set -o pipefail
-run=data/runs/nine_scenes_land_20261014
+run=data/outputs/nine_scenes
 ~~~
 
 以下三条分开执行，每次先核对结果再进入下一段：
 
 ~~~bash
-python pipelines/run_workflow.py --config "$run/run.yml" \
+python pipelines/run_workflow.py --config configs/nine_scenes_land.yml \
   --from-step mosaicking --to-step mosaicking \
   2>&1 | tee "$run/logs/03a_mosaicking.log"
 ~~~
@@ -65,7 +65,7 @@ python pipelines/run_workflow.py --config "$run/run.yml" \
 验收 8 张可读的日镶嵌 TIFF 后，按上表清理不再需要的地形校正 TIFF。
 
 ~~~bash
-python pipelines/run_workflow.py --config "$run/run.yml" \
+python pipelines/run_workflow.py --config configs/nine_scenes_land.yml \
   --from-step temporal_composition --to-step temporal_composition \
   2>&1 | tee "$run/logs/03b_temporal_composition.log"
 ~~~
@@ -73,7 +73,7 @@ python pipelines/run_workflow.py --config "$run/run.yml" \
 验收合成反射率、观测计数和完成记录后，清理日镶嵌 TIFF。若还要对照早期日期或重新选日期，先保留相应 TIFF。
 
 ~~~bash
-python pipelines/run_workflow.py --config "$run/run.yml" \
+python pipelines/run_workflow.py --config configs/nine_scenes_land.yml \
   --from-step feature_extraction --to-step feature_extraction \
   2>&1 | tee "$run/logs/04_features.log"
 ~~~

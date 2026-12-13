@@ -9,14 +9,14 @@
 - 正式实现：`fuel-mapping-workflow`。
 - 项目配置：`configs/nine_scenes_land.yml`。
 - 科学参数：`configs/nine_scenes_land_preprocessing.yml`。
-- 独立输出根目录：`data/runs/nine_scenes_land_20261014/`；本次只预建 logs 并保存 dry-run。
+- 独立输出根目录：`data/outputs/nine_scenes/`；本次只预建 logs 并保存 dry-run。
 - 边界：`data/raw/vector/boundaries/sardinia_admin_istat_2026.gpkg` 的 `sardinia_region` 层。
 - 当前应发现9景、8个日期：6月26、28（两景）、29日，7月1、3、4、6、8日。
 - 使用完整场景进行前处理；特征在完整合成网格的有效陆地内计算，不以 Nuoro 小 AOI 裁剪。
 - `min_observations=2`：每个源波段至少两个有效日期；同日两景不算两个日期。
 - GLCM 11×11，SCGD 5×5，16灰度级，陆地有效像元 NIR 2%—98%分位数。
 
-正式原始订单目录未来若再加入影像，runner 会发现更多场景。因此每次先核对 dry-run 的9个 scene ID；目录名不冻结输入集合。
+九景配置从 `data/raw/planet/selected_sr_orders/` 读取四个 SR 订单。向该目录添加订单后，runner 会发现更多场景。因此每次先核对 dry-run 的9个 scene ID；目录名不冻结输入集合。
 
 ## 2. 掩膜的实际行为
 
@@ -75,7 +75,7 @@ python scripts/check_land_mask_coast.py --window 9730 5105 1024 1024
 
 ```bash
 conda activate fuel_mapping_env
-mkdir -p data/runs/nine_scenes_land_20261014/logs
+mkdir -p data/outputs/nine_scenes/logs
 set -o pipefail
 ```
 
@@ -94,7 +94,7 @@ python pipelines/run_workflow.py --config configs/nine_scenes_land.yml --dry-run
 ```bash
 python pipelines/run_workflow.py --config configs/nine_scenes_land.yml \
   --from-step catalogue --to-step validation \
-  2>&1 | tee data/runs/nine_scenes_land_20261014/logs/01_inputs.log
+  2>&1 | tee data/outputs/nine_scenes/logs/01_inputs.log
 ```
 
 验收：`catalogues/catalogue_scenes.csv` 有9条场景记录；`validation_report.csv` 每景 valid=yes。数量、产品类型或报错不符时停止。
@@ -104,7 +104,7 @@ python pipelines/run_workflow.py --config configs/nine_scenes_land.yml \
 ```bash
 python pipelines/run_workflow.py --config configs/nine_scenes_land.yml \
   --from-step radiometric_masking --to-step topographic_correction \
-  2>&1 | tee data/runs/nine_scenes_land_20261014/logs/02_preprocessing.log
+  2>&1 | tee data/outputs/nine_scenes/logs/02_preprocessing.log
 ```
 
 验收：对应目录表各有9景，日志成功，无意外跳过/失败。陆地掩膜在此阶段尚不应用，这是设计如此。
@@ -114,7 +114,7 @@ python pipelines/run_workflow.py --config configs/nine_scenes_land.yml \
 ```bash
 python pipelines/run_workflow.py --config configs/nine_scenes_land.yml \
   --from-step mosaicking --to-step temporal_composition \
-  2>&1 | tee data/runs/nine_scenes_land_20261014/logs/03_composite.log
+  2>&1 | tee data/outputs/nine_scenes/logs/03_composite.log
 ```
 
 验收：8个日镶嵌、1份合成；6月28日的两景合为一个日期。合成与计数各8波段，网格对齐，计数范围应为0—8。输出在 `intermediate/planet/04_temporal_composite/`。此时先在QGIS查看合成和计数，再运行最后一步。
@@ -124,7 +124,7 @@ python pipelines/run_workflow.py --config configs/nine_scenes_land.yml \
 ```bash
 python pipelines/run_workflow.py --config configs/nine_scenes_land.yml \
   --from-step feature_extraction --to-step feature_extraction \
-  2>&1 | tee data/runs/nine_scenes_land_20261014/logs/04_features.log
+  2>&1 | tee data/outputs/nine_scenes/logs/04_features.log
 ```
 
 验收：

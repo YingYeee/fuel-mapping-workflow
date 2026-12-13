@@ -37,8 +37,7 @@ whose provenance cannot be established.
 ## Portable Feature VRTs
 
 New feature VRTs reference the composite and derived features by relative paths.
-The eight existing feature VRTs under `data/processed` were converted without
-changing any raster pixels. Move the required rasters together, keeping the
+Move the required rasters together, keeping the
 relative layout. JSON and CSV provenance files may still contain original paths;
 portable VRT reading does not imply a relocated cache can be reused without
 rebuilding. Input timestamps or paths changed by copying also invalidate reuse.

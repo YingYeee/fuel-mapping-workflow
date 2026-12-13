@@ -5,9 +5,9 @@ SCRIPT_DIRECTORY="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIRECTORY="$(cd "${SCRIPT_DIRECTORY}/.." && pwd)"
 cd "${PROJECT_DIRECTORY}"
 
-INPUT_COMPOSITE="data/intermediate/planet/04_temporal_composite/2026-06-26_2026-06-29_median_temporal_composite.tif"
-OBSERVATION_COUNT="data/intermediate/planet/04_temporal_composite/2026-06-26_2026-06-29_observation_count.tif"
-EXPERIMENT_ROOT="data/processed/planet/feature_experiments/nuoro_oliena"
+INPUT_COMPOSITE="data/outputs/pilot/intermediate/planet/04_temporal_composite/2026-06-26_2026-06-29_median_temporal_composite.tif"
+OBSERVATION_COUNT="data/outputs/pilot/intermediate/planet/04_temporal_composite/2026-06-26_2026-06-29_observation_count.tif"
+EXPERIMENT_ROOT="data/outputs/pilot/processed/planet/feature_experiments/nuoro_oliena"
 ANALYSIS_ROOT="${EXPERIMENT_ROOT}/sensitivity_analysis"
 
 # Fixed for every run so that only the requested sensitivity parameter changes.

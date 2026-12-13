@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import argparse
-import csv
 import json
 import sys
 from datetime import datetime, timezone
@@ -11,11 +10,12 @@ WORKFLOW_ROOT = Path(__file__).resolve().parents[1]
 if str(WORKFLOW_ROOT) not in sys.path:
     sys.path.insert(0, str(WORKFLOW_ROOT))
 
-from fuel_mapping.utils.paths import PROJECT_ROOT, display_path
+from fuel_mapping.utils.catalogue import write_csv
+from fuel_mapping.utils.paths import DEFAULT_OUTPUT_ROOT, PROJECT_ROOT, display_path
 
 PLANET_ORDERS_ROOT = PROJECT_ROOT / "data" / "raw" / "planet" / "orders"
-CATALOGUE_PATH = PROJECT_ROOT / "data" / "catalogues" / "catalogue_scenes.csv"
-METADATA_PATH = PROJECT_ROOT / "data" / "catalogues" / "catalogue_metadata.json"
+CATALOGUE_PATH = DEFAULT_OUTPUT_ROOT / "catalogues" / "catalogue_scenes.csv"
+METADATA_PATH = DEFAULT_OUTPUT_ROOT / "catalogues" / "catalogue_metadata.json"
 
 
 FIELDNAMES = [
@@ -192,14 +192,6 @@ def sort_key(row: dict) -> tuple:
     )
 
 
-def write_catalogue(path: Path, rows: list[dict]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=FIELDNAMES)
-        writer.writeheader()
-        writer.writerows(rows)
-
-
 def write_metadata(
     path: Path,
     rows: list[dict],
@@ -271,7 +263,7 @@ def main() -> None:
     if args.limit is not None:
         rows = rows[: args.limit]
 
-    write_catalogue(args.catalogue, rows)
+    write_csv(args.catalogue, FIELDNAMES, rows)
     write_metadata(args.metadata, rows, args.orders_root, args.catalogue)
     print(f"Wrote {len(rows)} rows to {display_path(args.catalogue)}")
     print(f"Wrote metadata to {display_path(args.metadata)}")

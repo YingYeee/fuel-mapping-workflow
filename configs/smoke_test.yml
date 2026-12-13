@@ -1,7 +1,5 @@
 project:
   name: fuel_mapping_smoke_test
-  crs: EPSG:32632
-  pixel_size_m: 3
 
 processing_config: configs/smoke_preprocessing.yml
 
